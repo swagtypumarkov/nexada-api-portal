@@ -1,0 +1,3561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#AC00B3">
+  <title>nexada — API Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Play:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #06060C;
+      --card: #0B0B11;
+      --card-glass: rgba(11, 11, 17, 0.82);
+      --card-elevated: rgba(18, 18, 28, 0.92);
+      --accent: #AC00B3;
+      --accent-hover: #C400CC;
+      --accent-bright: #E040FB;
+      --accent-soft: rgba(172, 0, 179, 0.14);
+      --accent-glow: rgba(172, 0, 179, 0.35);
+      --border: rgba(255, 255, 255, 0.07);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text: #FFFFFF;
+      --text-secondary: rgba(255, 255, 255, 0.78);
+      --text-muted: rgba(255, 255, 255, 0.48);
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --warning: #F59E0B;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --error: #EF4444;
+      --error-soft: rgba(239, 68, 68, 0.14);
+      --sans: "Play", "Segoe UI", Arial, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Ambient purple glow + particle constellation */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(172, 0, 179, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(172, 0, 179, 0.09) 0%, transparent 48%);
+    }
+
+    #particlesCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input { font-family: inherit; }
+
+    /* === ENTRY SCREEN === */
+    .entry {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(6, 6, 12, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+      overflow-y: auto;
+    }
+
+    .entry.is-done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .entry-card {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      background: var(--card-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent);
+      padding: 36px 32px 30px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(172, 0, 179, 0.08);
+    }
+
+    .entry-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .brand-wordmark {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-wordmark .accent { color: var(--accent-bright); }
+
+    .entry-badge {
+      font: 500 10px/1 var(--mono);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .entry-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4.5vw, 36px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .entry-card h1 span { color: var(--accent-bright); }
+
+    .entry-subtitle {
+      margin: 0 0 26px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 8px;
+      font: 500 11px/1 var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .key-control {
+      display: flex;
+      align-items: stretch;
+      height: 52px;
+      background: rgba(6, 6, 12, 0.85);
+      border: 1px solid var(--border-strong);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .key-control:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(172, 0, 179, 0.25);
+    }
+
+    .key-control.is-error {
+      border-color: var(--error);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+    }
+
+    .key-control input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      padding: 0 16px;
+      font: 400 14px/1 var(--mono);
+      outline: none;
+    }
+
+    .key-control input::placeholder { color: var(--text-muted); }
+
+    .icon-btn {
+      width: 46px;
+      border: 0;
+      border-left: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .icon-btn.is-danger:hover {
+      color: var(--error);
+      background: var(--error-soft);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .field-error {
+      min-height: 20px;
+      margin: 8px 0 10px;
+      font: 400 12px/1.4 var(--mono);
+      color: var(--error);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 50px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      box-shadow: 0 0 24px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .security-note {
+      margin: 14px 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font: 400 11px/1.3 var(--mono);
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-bright);
+      box-shadow: 0 0 10px var(--accent-bright);
+      flex-shrink: 0;
+    }
+
+    .btn-outline {
+      width: 100%;
+      height: 46px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent-bright);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-outline:hover {
+      background: var(--accent-soft);
+      color: #FFFFFF;
+      box-shadow: 0 0 18px rgba(172, 0, 179, 0.22);
+    }
+
+    .skip-link {
+      display: block;
+      width: 100%;
+      margin-top: 16px;
+      padding: 6px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font: 400 12px/1.2 var(--mono);
+      text-align: center;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .skip-link:hover { color: var(--text-secondary); }
+
+    /* === APP SHELL === */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .app-shell.is-ready {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Centered Top Navbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 11, 17, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 68px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .nav-brand {
+      justify-self: start;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-brand span { color: var(--accent-bright); }
+
+    .main-nav {
+      justify-self: center;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+    }
+
+    .nav-item {
+      position: relative;
+      height: 100%;
+      padding: 0 18px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: color 0.18s, border-color 0.18s, background 0.18s;
+      white-space: nowrap;
+    }
+
+    .nav-item:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-item.is-active {
+      color: #FFFFFF;
+      border-bottom-color: var(--accent);
+    }
+
+    .nav-item.is-purchase {
+      color: var(--accent-bright);
+    }
+
+    .nav-item.is-purchase:hover {
+      color: #FFFFFF;
+      background: var(--accent-soft);
+    }
+
+    .nav-badge {
+      font: 500 10px/1 var(--mono);
+      padding: 3px 6px;
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-actions {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-ghost {
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+
+    /* Main Container */
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px 72px;
+      flex: 1;
+    }
+
+    /* Balance Banner */
+    .balance-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 20px 24px;
+      margin-bottom: 30px;
+      background: var(--card-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+    }
+
+    .balance-banner.is-error { border-left-color: var(--error); }
+    .balance-banner.is-success { border-left-color: var(--success); }
+
+    .balance-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .balance-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font: 500 11px/1 var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .balance-banner.is-success .balance-label .status-dot {
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    .balance-banner.is-error .balance-label .status-dot {
+      background: var(--error);
+      box-shadow: 0 0 10px var(--error);
+    }
+
+    .balance-amount-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .balance-value {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .balance-unit {
+      font: 500 13px/1 var(--mono);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .balance-note {
+      font: 400 12px/1.4 var(--mono);
+      color: var(--text-muted);
+    }
+
+    .balance-banner.is-error .balance-note { color: var(--error); }
+
+    .balance-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .key-pill {
+      padding: 8px 12px;
+      background: rgba(6, 6, 12, 0.75);
+      border: 1px solid var(--border);
+      font: 400 12px/1 var(--mono);
+      color: var(--text-secondary);
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.is-active { display: block; animation: fadeIn 0.22s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-head {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 700;
+      display: inline-block;
+      padding-bottom: 8px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .section-desc {
+      margin: 10px 0 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 660px;
+      line-height: 1.55;
+    }
+
+    /* === GUIDES VIEW === */
+    .guides-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .os-tabs {
+      display: inline-flex;
+      background: var(--card-glass);
+      border: 1px solid var(--border);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .os-tab {
+      height: 38px;
+      padding: 0 16px;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .os-tab svg {
+      width: 15px;
+      height: 15px;
+      fill: currentColor;
+      opacity: 0.85;
+    }
+
+    .os-tab:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .os-tab.is-active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .route-switch {
+      height: 46px;
+      padding: 0 14px;
+      background: var(--card-glass);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .route-switch:hover { border-color: var(--accent); }
+
+    .route-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    .route-meta small {
+      font: 500 9px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .route-meta b {
+      font: 500 12px/1 var(--mono);
+      color: var(--text);
+    }
+
+    .switch-track {
+      width: 30px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border-strong);
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .switch-track i {
+      display: block;
+      width: 10px;
+      height: 10px;
+      background: var(--text-muted);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .route-switch[aria-pressed="true"] .switch-track {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .route-switch[aria-pressed="true"] .switch-track i {
+      transform: translateX(14px);
+      background: var(--accent-bright);
+    }
+
+    .guides-workspace {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      background: var(--card-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      min-height: 540px;
+    }
+
+    .client-sidebar {
+      border-right: 1px solid var(--border);
+      background: rgba(6, 6, 12, 0.45);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font: 500 11px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+    }
+
+    .client-list {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .client-btn {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      text-align: left;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .client-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
+    .client-btn.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .client-glyph {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font: 600 10px/1 var(--mono);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .client-btn.is-active .client-glyph {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .guide-panel {
+      padding: 26px 28px;
+      min-width: 0;
+    }
+
+    .guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .guide-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .guide-title-wrap .client-glyph {
+      width: 40px;
+      height: 40px;
+      font-size: 13px;
+      border-color: var(--accent);
+      color: var(--accent-bright);
+    }
+
+    .guide-title-wrap h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .guide-title-wrap p {
+      margin: 4px 0 0;
+      font: 400 11px/1 var(--mono);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .guide-index {
+      font: 500 12px/1 var(--mono);
+      color: var(--text-muted);
+    }
+
+    .guide-section { margin-bottom: 26px; }
+    .guide-section:last-child { margin-bottom: 0; }
+
+    .section-tag {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font: 600 11px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-bright);
+    }
+
+    .pill-tag {
+      padding: 4px 8px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(172, 0, 179, 0.35);
+      color: var(--accent-bright);
+      font: 500 10px/1 var(--mono);
+    }
+
+    .guide-note {
+      margin: 0 0 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .guide-prose {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+    }
+
+    .code-window {
+      margin-bottom: 16px;
+      background: rgba(6, 6, 12, 0.92);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+      font: 500 11px/1 var(--mono);
+      color: var(--text-muted);
+    }
+
+    .copy-btn {
+      padding: 5px 11px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent-bright);
+      font: 600 11px/1 var(--mono);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .code-window pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      max-height: 380px;
+      font: 400 12.5px/1.6 var(--mono);
+      color: #E8EDF4;
+    }
+
+    details.remove-box {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+      padding: 12px 16px;
+    }
+
+    details.remove-box summary {
+      cursor: pointer;
+      font: 600 12px/1.2 var(--mono);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      user-select: none;
+    }
+
+    details.remove-box[open] summary {
+      margin-bottom: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* === MODELS VIEW === */
+    .models-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .provider-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .provider-pill {
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      background: var(--card-glass);
+      color: var(--text-secondary);
+      font: 500 12px/1 var(--mono);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .provider-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .provider-pill.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 40px;
+      padding: 0 14px;
+      min-width: 260px;
+      background: var(--card-glass);
+      border: 1px solid var(--border-strong);
+    }
+
+    .search-box:focus-within { border-color: var(--accent); }
+
+    .search-box svg {
+      width: 16px;
+      height: 16px;
+      stroke: var(--text-muted);
+      fill: none;
+      stroke-width: 2;
+      flex-shrink: 0;
+    }
+
+    .search-box input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .models-legend {
+      margin-bottom: 16px;
+      padding: 11px 16px;
+      background: rgba(172, 0, 179, 0.08);
+      border: 1px solid rgba(172, 0, 179, 0.3);
+      font: 400 12px/1.5 var(--mono);
+      color: var(--text-secondary);
+    }
+
+    .models-table {
+      background: var(--card-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+    }
+
+    .models-head, .model-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 20px;
+    }
+
+    .models-head {
+      border-bottom: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.02);
+      font: 500 11px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .model-row {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    .model-row:last-child { border-bottom: 0; }
+    .model-row:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .model-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .model-glyph {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      font: 600 11px/1 var(--mono);
+      color: var(--accent-bright);
+      flex-shrink: 0;
+    }
+
+    .model-names {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .model-display {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .model-id-btn {
+      align-self: flex-start;
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      font: 400 11px/1.2 var(--mono);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .model-id-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .model-provider {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .health-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      width: fit-content;
+      padding: 5px 10px;
+      font: 500 11px/1 var(--mono);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+    }
+
+    .health-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .health-badge.is-available {
+      color: var(--success);
+      border-color: rgba(16, 185, 129, 0.35);
+      background: var(--success-soft);
+    }
+
+    .health-badge.is-degraded {
+      color: var(--warning);
+      border-color: rgba(245, 158, 11, 0.35);
+      background: var(--warning-soft);
+    }
+
+    .health-badge.is-unavailable {
+      color: var(--error);
+      border-color: rgba(239, 68, 68, 0.35);
+      background: var(--error-soft);
+    }
+
+    .rate-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .rate-badge {
+      font: 700 15px/1 var(--mono);
+      color: var(--accent-bright);
+    }
+
+    .rate-sub {
+      font: 400 11px/1 var(--mono);
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font: 400 13px/1.6 var(--mono);
+    }
+
+    /* === HISTORY VIEW === */
+    .history-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .history-updated {
+      font: 400 12px/1 var(--mono);
+      color: var(--text-muted);
+    }
+
+    .history-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .summary-card {
+      padding: 18px 20px;
+      background: var(--card-glass);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .summary-card span {
+      font: 500 11px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .summary-card strong {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .summary-card small {
+      font: 400 11px/1 var(--mono);
+      color: var(--text-muted);
+    }
+
+    .history-panel {
+      background: var(--card-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+    }
+
+    details.history-row {
+      border-bottom: 1px solid var(--border);
+    }
+
+    details.history-row:last-child { border-bottom: 0; }
+
+    details.history-row summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 16px 20px;
+      transition: background 0.15s;
+    }
+
+    details.history-row summary::-webkit-details-marker { display: none; }
+    details.history-row summary:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .history-row-head {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr auto;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .history-model-col {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .history-glyph {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      font: 600 11px/1 var(--mono);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .history-model-text {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .history-model-text strong {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-model-text time {
+      font: 400 11px/1 var(--mono);
+      color: var(--text-muted);
+    }
+
+    .history-tokens {
+      font: 500 13px/1 var(--mono);
+      color: var(--text-secondary);
+    }
+
+    .history-tokens strong {
+      color: var(--text);
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    .history-status-col {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-pill {
+      padding: 5px 11px;
+      font: 600 11px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .status-pill.is-error {
+      border-color: rgba(239, 68, 68, 0.4);
+      background: var(--error-soft);
+      color: var(--error);
+    }
+
+    .chevron {
+      width: 8px;
+      height: 8px;
+      border-right: 1.5px solid var(--text-muted);
+      border-bottom: 1.5px solid var(--text-muted);
+      transform: rotate(45deg);
+      transition: transform 0.2s;
+    }
+
+    details.history-row[open] .chevron { transform: rotate(-135deg); }
+
+    .history-details {
+      padding: 0 20px 18px 66px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+
+    .detail-box {
+      padding: 10px 12px;
+      background: rgba(6, 6, 12, 0.7);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-box span {
+      font: 400 10px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .detail-box b {
+      font: 600 13px/1 var(--mono);
+      color: var(--text);
+    }
+
+    .history-error-box {
+      grid-column: 1 / -1;
+      padding: 10px 12px;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: var(--error-soft);
+      font: 400 12px/1.5 var(--mono);
+      color: #FCA5A5;
+    }
+
+    .history-empty {
+      padding: 56px 24px;
+      text-align: center;
+    }
+
+    .history-empty h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .history-empty p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .history-empty.is-error h3 { color: var(--error); }
+
+    .skeleton-row {
+      height: 66px;
+      margin: 12px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(172,0,179,0.08) 50%, rgba(255,255,255,0.03) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 80;
+      padding: 12px 18px;
+      background: var(--card);
+      border: 1px solid var(--accent);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 20px rgba(172, 0, 179, 0.25);
+      font: 600 13px/1 var(--mono);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast span { color: var(--accent-bright); }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .guides-workspace { grid-template-columns: 1fr; }
+      .client-sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
+      .client-list { flex-direction: row; overflow-x: auto; padding: 10px; }
+      .client-btn { width: auto; white-space: nowrap; }
+      .models-head { display: none; }
+      .model-row { grid-template-columns: 1fr auto; gap: 10px; }
+      .model-provider { grid-column: 1 / -1; font-size: 12px; color: var(--text-muted); }
+      .history-summary { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 720px) {
+      .topbar-inner {
+        height: auto;
+        padding: 12px 16px;
+        grid-template-columns: 1fr auto;
+      }
+      .main-nav {
+        grid-column: 1 / -1;
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        border-top: 1px solid var(--border);
+        padding-top: 6px;
+        overflow-x: auto;
+      }
+      .nav-item { height: 42px; padding: 0 12px; font-size: 13px; }
+      .container { padding: 20px 16px 56px; }
+      .guide-panel { padding: 20px 16px; }
+      .history-row-head { grid-template-columns: 1fr; gap: 10px; }
+      .history-status-col { justify-content: space-between; }
+      .history-details { padding: 0 16px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particlesCanvas" aria-hidden="true"></canvas>
+
+  <!-- ENTRY / KEY VERIFICATION SCREEN -->
+  <section class="entry" id="entry" aria-label="Check your API key">
+    <div class="entry-card">
+      <div class="entry-brand">
+        <span class="brand-wordmark">nex<span class="accent">ada</span></span>
+        <span class="entry-badge">API Portal</span>
+      </div>
+
+      <h1>Check your <span>API key</span></h1>
+      <p class="entry-subtitle">Verify your token balance, inspect request history, explore model rates, and get instant setup guides.</p>
+
+      <form id="keyForm" autocomplete="off">
+        <label class="field-label" for="apiKey">API Key</label>
+        <div class="key-control" id="keyControl">
+          <input id="apiKey" name="apiKey" type="password" placeholder="sk-cvc-••••••••••••" spellcheck="false" required>
+          <button class="icon-btn" id="toggleKey" type="button" aria-label="Show key" title="Show key">
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+          </button>
+          <button class="icon-btn is-danger" id="resetKey" type="button" aria-label="Clear key" title="Clear key">
+            <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="field-error" id="keyError" role="alert"></div>
+
+        <button class="btn-primary" id="checkKeyBtn" type="submit">
+          <span id="checkKeyLabel">Check key</span>
+          <span>→</span>
+        </button>
+      </form>
+
+      <div class="security-note">
+        <span class="status-dot"></span>
+        <span>Not saved in the browser · cleared on refresh</span>
+      </div>
+
+      <a class="btn-outline" href="https://nexada.mysellauth.com/" target="_blank" rel="noopener noreferrer">
+        <span>Purchase key</span>
+        <span>↗</span>
+      </a>
+
+      <button class="skip-link" id="skipKeyBtn" type="button">Continue without key →</button>
+    </div>
+  </section>
+
+  <!-- LOGGED-IN DASHBOARD -->
+  <div class="app-shell" id="appShell" aria-hidden="true">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="nav-brand" href="#" id="brandHome">nex<span>ada</span></a>
+
+        <nav class="main-nav" aria-label="Main navigation">
+          <a class="nav-item is-purchase" href="https://nexada.mysellauth.com/" target="_blank" rel="noopener noreferrer">
+            Purchase ↗
+          </a>
+          <button class="nav-item is-active" type="button" data-view="guides">
+            Guides
+          </button>
+          <button class="nav-item" type="button" data-view="models">
+            Models <span class="nav-badge" id="modelCount">36</span>
+          </button>
+          <button class="nav-item" type="button" data-view="history">
+            History
+          </button>
+        </nav>
+
+        <div class="nav-actions">
+          <button class="btn-ghost" id="changeKeyTopBtn" type="button">Change key</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- LIVE TOKEN BALANCE BAR -->
+      <section class="balance-banner" id="balanceBanner" aria-live="polite">
+        <div class="balance-left">
+          <span class="balance-label">
+            <i class="status-dot"></i>
+            <span>Available Balance</span>
+          </span>
+          <div class="balance-amount-row">
+            <span class="balance-value" id="balanceValue">—</span>
+            <span class="balance-unit">tokens</span>
+          </div>
+          <span class="balance-note" id="balanceNote">Enter an API key to view your current balance</span>
+        </div>
+        <div class="balance-right">
+          <span class="key-pill" id="maskedKeyPill" hidden></span>
+          <button class="btn-ghost" id="refreshBalanceBtn" type="button" hidden>Refresh balance</button>
+          <button class="btn-ghost" id="changeKeyBtn" type="button">Check another key</button>
+        </div>
+      </section>
+
+      <!-- GUIDES VIEW -->
+      <section class="view is-active" id="guidesView">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title">Setup Guides</h1>
+            <p class="section-desc">Choose your operating system and AI client. Your API key is automatically inserted into every command and configuration block.</p>
+          </div>
+        </div>
+
+        <div class="guides-controls">
+          <div class="os-tabs" id="osTabs" role="tablist" aria-label="Operating system">
+            <button class="os-tab" type="button" data-os="windows" role="tab">
+              <svg viewBox="0 0 88 88"><path d="M0 12.4l35.7-4.9v34.2H0V12.4zm35.7 33.5v34.4l-35.7-4.9V45.9h35.7zm4.9-39.7L87.8 0v41.7H40.6V6.2zm0 75.6v-33.9h47.2V88L40.6 81.8z"/></svg>
+              <span>Windows</span>
+            </button>
+            <button class="os-tab" type="button" data-os="mac" role="tab">
+              <svg viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+              <span>macOS</span>
+            </button>
+            <button class="os-tab" type="button" data-os="linux" role="tab">
+              <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3.2c1.47 0 2.67 1.2 2.67 2.67 0 .31-.06.6-.15.88-.18.29-.42.54-.7.74-.31.17-.66.27-1.03.27-.37 0-.72-.1-1.03-.27-.28-.2-.52-.45-.7-.74-.09-.28-.15-.57-.15-.88 0-1.47 1.2-2.67 2.67-2.67zm3.85 11.06c-.38.21-.52.61-.63.98-.1.36-.21.76-.56.95-.32.18-.72.01-.92-.23-.18-.22-.28-.5-.41-.75a3.04 3.04 0 0 0-.83-.97c-.38-.26-.87-.41-1.35-.23-.51.2-.88.67-1.09 1.18-.12.3-.2.61-.31.92-.11.31-.28.63-.57.81-.37.24-.88.21-1.26-.01-.36-.21-.61-.55-.87-.87-.14-.17-.29-.35-.49-.45-.36-.18-.81-.02-1.01.31a.77.77 0 0 1-.26.23c-.25.13-.56.09-.8-.05-.23-.13-.41-.35-.55-.58-.16-.26-.29-.54-.46-.79-.46-.66-1.19-1.19-2.03-1.04-.36.06-.69.23-.95.49-.26.26-.43.59-.49.95-.08.47.04.98.36 1.33.3.33.76.51 1.21.49.43-.02.85-.2 1.22-.43.39-.24.76-.53 1.2-.68.44-.15.95-.17 1.38.05.41.21.67.62.82 1.05.15.43.24.88.41 1.29.19.46.5.88.94 1.11.5.27 1.14.27 1.65.01.47-.24.8-.68.99-1.17.19-.49.29-1 .46-1.48.16-.44.41-.87.82-1.1.45-.25 1.03-.22 1.46.08.41.29.67.73.9 1.17.22.42.44.86.76 1.22.36.4.87.68 1.42.69.28 0 .57-.06.81-.21.27-.16.46-.42.57-.71.23-.63.09-1.37-.35-1.87-.19-.22-.43-.39-.7-.5a1.6 1.6 0 0 0-.52-.12z"/></svg>
+              <span>Linux</span>
+            </button>
+          </div>
+
+          <button class="route-switch" id="routeSwitch" type="button" aria-pressed="false">
+            <span class="status-dot"></span>
+            <span class="route-meta">
+              <small>API Route</small>
+              <b id="routeLabel">Primary</b>
+            </span>
+            <span class="switch-track"><i></i></span>
+          </button>
+        </div>
+
+        <div class="guides-workspace">
+          <aside class="client-sidebar">
+            <div class="sidebar-head">
+              <span>Clients</span>
+              <span id="clientCount">00</span>
+            </div>
+            <div class="client-list" id="clientList"></div>
+          </aside>
+          <article class="guide-panel" id="guidePanel"></article>
+        </div>
+      </section>
+
+      <!-- MODELS VIEW -->
+      <section class="view" id="modelsView">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title">Models & Token Rates</h1>
+            <p class="section-desc">Supported AI models, live availability status, and how many tokens each model consumes.</p>
+          </div>
+        </div>
+
+        <div class="models-toolbar">
+          <div class="provider-pills" id="providerPills"></div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" id="modelSearch" placeholder="Search model or provider...">
+          </div>
+        </div>
+
+        <div class="models-legend">
+          Token Rate shows the multiplier applied to token consumption for each model (e.g., <strong>x1</strong> = standard rate, <strong>x0.1</strong> = 10x cheaper, <strong>x4</strong> = 4x token usage). Click any model ID to copy it.
+        </div>
+
+        <div class="models-table">
+          <div class="models-head">
+            <span>Model</span>
+            <span>Provider</span>
+            <span>Status</span>
+            <span>Token Rate</span>
+          </div>
+          <div id="modelList"></div>
+        </div>
+      </section>
+
+      <!-- HISTORY VIEW -->
+      <section class="view" id="historyView">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title">Request History</h1>
+            <p class="section-desc">Key activity log: model used, date & time, tokens charged, and request status.</p>
+          </div>
+        </div>
+
+        <div class="history-toolbar">
+          <span class="history-updated" id="historyUpdated">History has not been loaded yet</span>
+          <button class="btn-ghost" id="historyRefreshBtn" type="button">Refresh history</button>
+        </div>
+
+        <div class="history-summary" id="historySummary" hidden>
+          <article class="summary-card">
+            <span>Requests shown</span>
+            <strong id="historyShown">0</strong>
+            <small id="historyTotal">total: 0</small>
+          </article>
+          <article class="summary-card">
+            <span>Tokens spent</span>
+            <strong id="historySpent">0</strong>
+            <small>across shown requests</small>
+          </article>
+          <article class="summary-card">
+            <span>Success rate</span>
+            <strong id="historySuccessRate">—</strong>
+            <small>successful requests</small>
+          </article>
+        </div>
+
+        <div class="history-panel" id="historyPanel"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"><span>✓</span> <b id="toastText">Copied to clipboard</b></div>
+
+  <script>
+    // === BACKGROUND CONSTELLATION PARTICLES (nexada style) ===
+    (() => {
+      const canvas = document.getElementById('particlesCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = 0, height = 0, particles = [];
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        const targetCount = Math.min(85, Math.max(36, Math.floor((width * height) / 19000)));
+        particles = Array.from({ length: targetCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          r: Math.random() * 1.8 + 0.8
+        }));
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, width, height);
+        const maxDist = 140;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > width) p.vx *= -1;
+          if (p.y < 0 || p.y > height) p.vy *= -1;
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const q = particles[j];
+            const dx = p.x - q.x;
+            const dy = p.y - q.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < maxDist) {
+              const alpha = (1 - dist / maxDist) * 0.36;
+              ctx.strokeStyle = `rgba(172, 0, 179, ${alpha})`;
+              ctx.lineWidth = 0.9;
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      tick();
+    })();
+
+    // === ENDPOINTS & STATE (in-memory only, cleared on refresh) ===
+    const BALANCE_API_ENDPOINT = 'https://api-token.alexgamer7307.workers.dev?v=3';
+    const MODELS_PROXY_ENDPOINT = 'https://prompt-port-models.alexgamer7307.workers.dev?v=1';
+    const BALANCE_TIMEOUT_MS = 8000;
+    const MODELS_TIMEOUT_MS = 10000;
+    const USAGE_TIMEOUT_MS = 10000;
+    const AUTO_REFRESH_MS = 30000;
+
+    function detectOS() {
+      const ua = (navigator.userAgent || '').toLowerCase();
+      if (ua.includes('mac')) return 'mac';
+      if (ua.includes('linux') && !ua.includes('android')) return 'linux';
+      return 'windows';
+    }
+
+    const state = {
+      apiKey: '',
+      route: 'primary',
+      os: detectOS(),
+      activeApp: 'claude-code',
+      activeView: 'guides',
+      providerFilter: 'All',
+      balance: { status: 'idle', value: null, updatedAt: null, error: '' },
+      history: { status: 'idle', logs: [], total: 0, updatedAt: null, errorType: '' },
+      modelsUpdatedAt: null
+    };
+
+    let balanceRequestId = 0;
+    let balanceController = null;
+    let balanceInterval = null;
+    let historyRequestId = 0;
+    let historyController = null;
+    let historyInterval = null;
+    let modelsRequestId = 0;
+
+    // === MODEL CATALOG ===
+    const modelCatalog = [
+      ['gpt-6-astra', 'OpenAI', '6.5'],
+      ['gpt-5.6-sol', 'OpenAI', '2.5'],
+      ['gpt-5.6-terra', 'OpenAI', '1.2'],
+      ['gpt-5.6-luna', 'OpenAI', '0.33'],
+      ['gpt-5.5', 'OpenAI', '2.5'],
+      ['gpt-5.4', 'OpenAI', '1.5'],
+      ['gpt-5.4-mini', 'OpenAI', '0.8'],
+      ['claude-opus-5', 'Anthropic', '4'],
+      ['claude-fable-5', 'Anthropic', '8'],
+      ['claude-opus-4-8', 'Anthropic', '4'],
+      ['claude-opus-4-7', 'Anthropic', '4'],
+      ['claude-sonnet-5', 'Anthropic', '2'],
+      ['claude-sonnet-4-6', 'Anthropic', '2'],
+      ['claude-opus-4-6', 'Anthropic', '4'],
+      ['claude-haiku-4-5', 'Anthropic', '0.9'],
+      ['gemini-3.7-flash', 'Google', '1'],
+      ['gemini-3.8-flash', 'Google', '1'],
+      ['gemini-3.5-flash', 'Google', '1'],
+      ['gemini-3.6-flash', 'Google', '1'],
+      ['gemini-3.1-pro', 'Google', '2'],
+      ['grok-4.6', 'xAI', '0.8'],
+      ['grok-4.5', 'xAI', '0.8'],
+      ['kimi-k3', 'Moonshot', '4'],
+      ['qwen3.8-max', 'Alibaba', '3'],
+      ['hy4-preview', 'HY', '1'],
+      ['glm-5.3', 'Z AI', '1.9'],
+      ['qwen3.8-flash', 'Alibaba', '1'],
+      ['glm-5.3-flash', 'Z AI', '0.5'],
+      ['deepseek-v4-pro', 'DeepSeek', '0.6'],
+      ['deepseek-v4-flash', 'DeepSeek', '0.1'],
+      ['glm-5.2', 'Z AI', '1.9'],
+      ['minimax-m3', 'MiniMax', '0.45'],
+      ['kimi-k2.7-code', 'Moonshot', '1.5'],
+      ['mimo-v2.5-pro', 'Xiaomi', '0.3'],
+      ['glm-5-turbo', 'Z AI', '1.38'],
+      ['mimo-v2.5', 'Xiaomi', '0.05']
+    ];
+    let models = modelCatalog.map(m => [...m, 'unknown', null]);
+
+    const appMeta = {
+      'claude-code': { title: 'Claude Code (CLI & VSC)', glyph: 'CL', claude: true },
+      'claude-app': { title: 'Claude App', glyph: 'CA', claude: true },
+      'hermes': { title: 'Hermes Desktop', glyph: 'HE' },
+      'grok': { title: 'Grok Build', glyph: 'GR' },
+      'opencode': { title: 'OpenCode', glyph: 'OC' },
+      'cursor': { title: 'Cursor', glyph: 'CU' },
+      'codex-vscode': { title: 'Codex · VS Code', glyph: 'VS' },
+      'codex-app': { title: 'Codex App', glyph: 'CX' },
+      'codex-cli': { title: 'Codex CLI', glyph: '>_' },
+      'roo-code': { title: 'Roo Code', glyph: 'RC' },
+      'continue': { title: 'Continue', glyph: 'CO' },
+      'cherry-studio': { title: 'Cherry Studio', glyph: 'CH' },
+      'chatbox': { title: 'Chatbox', glyph: 'CB' }
+    };
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      })[ch]);
+    }
+
+    let toastTimer = null;
+    function showToast(message = 'Copied to clipboard') {
+      const toast = $('#toast');
+      $('#toastText').textContent = message;
+      toast.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 1700);
+    }
+
+    async function copyText(value) {
+      try {
+        await navigator.clipboard.writeText(value);
+      } catch {
+        const area = document.createElement('textarea');
+        area.value = value;
+        document.body.append(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+      }
+    }
+
+    function runtimeText(source, appId) {
+      const isClaude = appMeta[appId]?.claude;
+      const desiredHost = state.route === 'primary'
+        ? (isClaude ? 'ru.cheapvibecode.ru' : 'cheapvibecode.ru')
+        : (isClaude ? 'cheapvibecode.ru' : 'ru.cheapvibecode.ru');
+
+      let text = String(source || '')
+        .replace(/https:\/\/(?:ru\.)?cheapvibecode\.ru/gi, 'https://__HOST__')
+        .replace(/sk-cvc-[a-z0-9-]+/gi, 'YOUR_API_KEY')
+        .replace(/__HOST__/g, desiredHost);
+
+      if (state.apiKey) text = text.replace(/YOUR_API_KEY/g, state.apiKey);
+      return text;
+    }
+
+    // === BALANCE API ===
+    function formatNumber(val, decimals = 2) {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return '—';
+      return new Intl.NumberFormat('en-US', { maximumFractionDigits: decimals }).format(num);
+    }
+
+    function animateBalance(targetValue) {
+      const duration = 1100;
+      const startTime = performance.now();
+      function frame(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.floor(targetValue * eased);
+        $('#balanceValue').textContent = formatNumber(current, 0);
+        if (progress < 1) requestAnimationFrame(frame);
+        else $('#balanceValue').textContent = formatNumber(targetValue, 2);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function maskKey(key) {
+      if (!key) return '';
+      if (key.length <= 12) return key.slice(0, 4) + '••••';
+      return key.slice(0, 7) + '••••••' + key.slice(-4);
+    }
+
+    function renderBalance() {
+      const banner = $('#balanceBanner');
+      const { status, value, updatedAt, error } = state.balance;
+      banner.classList.toggle('is-success', status === 'success');
+      banner.classList.toggle('is-error', status === 'error');
+
+      const keyPill = $('#maskedKeyPill');
+      const refreshBtn = $('#refreshBalanceBtn');
+      if (state.apiKey) {
+        keyPill.hidden = false;
+        keyPill.textContent = maskKey(state.apiKey);
+        refreshBtn.hidden = false;
+      } else {
+        keyPill.hidden = true;
+        refreshBtn.hidden = true;
+      }
+
+      if (status === 'loading') {
+        $('#balanceValue').textContent = '···';
+        $('#balanceNote').textContent = 'Checking balance...';
+      } else if (status === 'success') {
+        if ($('#balanceValue').textContent === '—' || $('#balanceValue').textContent === '···') {
+          $('#balanceValue').textContent = formatNumber(value, 2);
+        }
+        const time = updatedAt
+          ? new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' }).format(updatedAt)
+          : '';
+        $('#balanceNote').textContent = time ? `Updated at ${time} · auto-refresh every 30s` : 'Balance updated';
+      } else if (status === 'error') {
+        $('#balanceValue').textContent = '—';
+        $('#balanceNote').textContent = error || 'Could not verify the key balance.';
+      } else {
+        $('#balanceValue').textContent = '—';
+        $('#balanceNote').textContent = 'Enter an API key to view your current balance';
+      }
+    }
+
+    async function requestBalance(apiKey) {
+      const controller = new AbortController();
+      balanceController = controller;
+      const timer = setTimeout(() => controller.abort(), BALANCE_TIMEOUT_MS);
+      try {
+        const res = await fetch(BALANCE_API_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ api_key: apiKey }),
+          signal: controller.signal
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.success) {
+          throw new Error(data?.message || 'Invalid API key or verification failed.');
+        }
+        const bal = Number(data.balance);
+        if (!Number.isFinite(bal)) throw new Error('Server returned an invalid balance.');
+        return bal;
+      } finally {
+        clearTimeout(timer);
+        if (balanceController === controller) balanceController = null;
+      }
+    }
+
+    async function refreshBalance(skipAnimation = false) {
+      const apiKey = state.apiKey.trim();
+      if (!apiKey) {
+        state.balance = { status: 'idle', value: null, updatedAt: null, error: '' };
+        renderBalance();
+        return false;
+      }
+      if (balanceController) balanceController.abort();
+      const reqId = ++balanceRequestId;
+      if (!skipAnimation) {
+        state.balance = { ...state.balance, status: 'loading', error: '' };
+        renderBalance();
+      }
+      try {
+        const bal = await requestBalance(apiKey);
+        if (reqId !== balanceRequestId || apiKey !== state.apiKey.trim()) return false;
+        state.balance = { status: 'success', value: bal, updatedAt: Date.now(), error: '' };
+        renderBalance();
+        if (skipAnimation) $('#balanceValue').textContent = formatNumber(bal, 2);
+        else animateBalance(bal);
+        return true;
+      } catch (err) {
+        if (reqId !== balanceRequestId || apiKey !== state.apiKey.trim()) return false;
+        if (skipAnimation && state.balance.status === 'success') return false;
+        const msg = err.name === 'AbortError'
+          ? 'Connection timed out. Please try again.'
+          : (err.message || 'Could not verify the API key.');
+        state.balance = { status: 'error', value: null, updatedAt: null, error: msg };
+        renderBalance();
+        return false;
+      }
+    }
+
+    // === MODELS API ===
+    function isTextModel(model) {
+      const id = String(model?.id || '').trim().toLowerCase();
+      if (['gpt-image-2', 'nano-banana-2', 'grok-imagine-image'].includes(id)) return false;
+      if (!/^[a-z0-9][a-z0-9._:-]*$/i.test(id)) return false;
+      if (/^(?:gpt-image|image-|dall-e|sora-|tts-|whisper-|audio-|video-)/.test(id) || id.endsWith('-cursor')) return false;
+      const outputs = model?.output_modalities ?? model?.modalities?.output;
+      return !Array.isArray(outputs) || outputs.length === 0 || outputs.map(String).some(v => v.toLowerCase() === 'text');
+    }
+
+    function normalizeModelStatus(model) {
+      const bools = [model.available, model.is_available, model.enabled, model.is_enabled, model.operational];
+      if (bools.find(v => typeof v === 'boolean') === false) return 'unavailable';
+      const raw = model.status ?? model.availability ?? model.health?.status ?? model.health ?? model.state;
+      if (typeof raw === 'boolean') return raw ? 'available' : 'unavailable';
+      if (typeof raw === 'string') {
+        const v = raw.trim().toLowerCase();
+        if (/unavailable|offline|disabled|inactive|down|failed|error|outage|maintenance/.test(v)) return 'unavailable';
+        if (/degraded|unstable|limited|partial|slow|warning/.test(v)) return 'degraded';
+        if (/available|online|enabled|active|operational|healthy|working|ready|success|^ok$|^up$/.test(v)) return 'available';
+      }
+      return 'available';
+    }
+
+    function liveModelProvider(modelId, ownedBy = '') {
+      const id = String(modelId || '').toLowerCase();
+      const owner = String(ownedBy || '').toLowerCase();
+      if (/^gpt-|^o\d/.test(id) || owner === 'openai') return 'OpenAI';
+      if (id.startsWith('claude-') || owner === 'anthropic') return 'Anthropic';
+      if (/^gemini-|^gemma-/.test(id) || owner === 'google') return 'Google';
+      if (/^grok-|^composer-/.test(id) || owner === 'xai') return 'xAI';
+      if (id.startsWith('deepseek-')) return 'DeepSeek';
+      if (id.startsWith('qwen')) return 'Alibaba';
+      if (id.startsWith('glm-')) return 'Z AI';
+      if (id.startsWith('kimi-')) return 'Moonshot';
+      if (id.startsWith('mimo-')) return 'Xiaomi';
+      if (id.startsWith('minimax-')) return 'MiniMax';
+      return ownedBy || 'Other';
+    }
+
+    function liveModelCoefficient(model) {
+      const raw = model?.coefficient ?? model?.multiplier ?? model?.usage_multiplier ?? model?.price_multiplier;
+      const val = Number(raw);
+      return Number.isFinite(val) && val > 0 ? String(val) : '1';
+    }
+
+    function formatModelName(modelId) {
+      return modelId
+        .replace(/^gpt-/, 'GPT ')
+        .replace(/^claude-/, 'Claude ')
+        .replace(/^gemini-/, 'Gemini ')
+        .replace(/^grok-/, 'Grok ')
+        .replace(/^composer-/, 'Composer ')
+        .replace(/^kimi-/, 'Kimi ')
+        .replace(/^qwen/, 'Qwen')
+        .replace(/^glm-/, 'GLM ')
+        .replace(/^deepseek-/, 'DeepSeek ')
+        .replace(/^minimax-/, 'MiniMax ')
+        .replace(/^mimo-/, 'MiMo ')
+        .replace(/^hy/, 'Hy')
+        .replace(/\b(opus|sonnet|haiku)-(\d+)-(\d+)\b/g, '$1 $2.$3')
+        .replace(/-/g, ' ')
+        .replace(/\b(sol|terra|luna|mini|opus|fable|sonnet|haiku|flash|pro|fast|max|code|plus|turbo|preview)\b/g, w => w[0].toUpperCase() + w.slice(1))
+        .replace(/\b([kvm])(?=\d)/g, l => l.toUpperCase());
+    }
+
+    async function loadModelsFromAPI() {
+      if (!state.apiKey.trim()) return false;
+      const reqId = ++modelsRequestId;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), MODELS_TIMEOUT_MS);
+      try {
+        let data;
+        try {
+          const direct = await fetch('https://ru.cheapvibecode.ru/v1/models', {
+            method: 'GET',
+            headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + state.apiKey.trim() },
+            signal: controller.signal
+          });
+          if (!direct.ok) throw new Error('HTTP ' + direct.status);
+          data = await direct.json();
+        } catch (err) {
+          if (controller.signal.aborted) throw err;
+          const proxy = await fetch(MODELS_PROXY_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ action: 'models', api_key: state.apiKey.trim() }),
+            signal: controller.signal
+          });
+          const pData = await proxy.json();
+          if (!proxy.ok || pData.success === false) throw new Error(pData.message || 'HTTP ' + proxy.status);
+          data = pData.models ? { data: pData.models } : pData;
+        }
+
+        if (reqId !== modelsRequestId) return false;
+        if (data && Array.isArray(data.data)) {
+          const liveMap = new Map(data.data.filter(isTextModel).map(m => [String(m.id).toLowerCase(), m]));
+          const updated = modelCatalog.map(([id, provider, coef]) => {
+            const live = liveMap.get(id.toLowerCase());
+            return [id, provider, coef, live ? normalizeModelStatus(live) : 'unavailable', live || null];
+          });
+          const known = new Set(modelCatalog.map(([id]) => id.toLowerCase()));
+          liveMap.forEach((live, lowerId) => {
+            if (known.has(lowerId)) return;
+            const id = String(live.id).trim();
+            updated.push([id, liveModelProvider(id, live.owned_by), liveModelCoefficient(live), normalizeModelStatus(live), live]);
+          });
+          if (updated.length > 0) {
+            models = updated;
+            state.modelsUpdatedAt = Date.now();
+            $('#modelCount').textContent = String(models.length);
+            renderProviderPills();
+            renderModels($('#modelSearch').value || '');
+            if (state.activeApp) renderGuide();
+            return true;
+          }
+        }
+      } catch {
+        // Fallback to static catalog silently
+      } finally {
+        clearTimeout(timer);
+      }
+      return false;
+    }
+
+    function renderProviderPills() {
+      const providers = ['All', ...new Set(models.map(([, p]) => p))];
+      if (!providers.includes(state.providerFilter)) state.providerFilter = 'All';
+      $('#providerPills').innerHTML = providers.map(p => `
+        <button class="provider-pill ${p === state.providerFilter ? 'is-active' : ''}" type="button" data-provider="${escapeHtml(p)}">${escapeHtml(p)}</button>
+      `).join('');
+    }
+
+    function renderModels(query = '') {
+      const q = query.trim().toLowerCase();
+      const statusLabels = {
+        available: 'Operational',
+        degraded: 'Unstable',
+        unavailable: 'Unavailable',
+        unknown: 'Not checked'
+      };
+      const filtered = models.filter(([id, provider, , status]) => {
+        if (state.providerFilter !== 'All' && provider !== state.providerFilter) return false;
+        if (!q) return true;
+        return `${id} ${formatModelName(id)} ${provider} ${statusLabels[status] || ''}`.toLowerCase().includes(q);
+      });
+
+      if (!filtered.length) {
+        $('#modelList').innerHTML = '<div class="empty-state">No models match your search.</div>';
+        return;
+      }
+
+      $('#modelList').innerHTML = filtered.map(([id, provider, coef, status = 'unknown']) => {
+        const display = formatModelName(id);
+        const safeStatus = statusLabels[status] ? status : 'unknown';
+        const rateNum = Number(coef);
+        const rateLabel = Number.isFinite(rateNum)
+          ? (rateNum === 1 ? 'Standard rate (1x)' : rateNum < 1 ? `${Math.round((1 / rateNum) * 10) / 10}x cheaper` : `${rateNum}x token cost`)
+          : 'Token multiplier';
+        return `
+          <div class="model-row">
+            <div class="model-info">
+              <span class="model-glyph">${escapeHtml(display.slice(0, 2).toUpperCase())}</span>
+              <div class="model-names">
+                <span class="model-display">${escapeHtml(display)}</span>
+                <button class="model-id-btn" type="button" data-copy-id="${escapeHtml(id)}" title="Click to copy model ID">${escapeHtml(id)}</button>
+              </div>
+            </div>
+            <span class="model-provider">${escapeHtml(provider)}</span>
+            <span class="health-badge is-${safeStatus}">${escapeHtml(statusLabels[safeStatus])}</span>
+            <div class="rate-cell">
+              <span class="rate-badge">${coef === '—' ? '—' : 'x' + escapeHtml(coef)}</span>
+              <span class="rate-sub">${escapeHtml(rateLabel)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // === HISTORY / USAGE API ===
+    function formatDate(value) {
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return '—';
+      return new Intl.DateTimeFormat('en-US', {
+        month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      }).format(d);
+    }
+
+    function sanitizeLog(log) {
+      if (!log || typeof log !== 'object') return null;
+      return {
+        model: String(log.model || 'Unknown model').slice(0, 128),
+        reasoning_effort: String(log.reasoning_effort || '').slice(0, 32),
+        fast: Boolean(log.fast),
+        input_tokens: Number(log.input_tokens) || 0,
+        output_tokens: Number(log.output_tokens) || 0,
+        cached_tokens: Number(log.cached_tokens) || 0,
+        cost_tokens: Number(log.cost_tokens) || 0,
+        latency_ms: Number(log.latency_ms) || 0,
+        status: String(log.status || '').slice(0, 32),
+        error_message: String(log.error_message || '').slice(0, 600),
+        created_at: String(log.created_at || '').slice(0, 64)
+      };
+    }
+
+    async function requestHistoryLogs(apiKey) {
+      const origins = ['https://ru.cheapvibecode.ru', 'https://cheapvibecode.ru'];
+      let lastError = null;
+      for (const origin of origins) {
+        const controller = new AbortController();
+        historyController = controller;
+        let timedOut = false;
+        const timer = setTimeout(() => { timedOut = true; controller.abort(); }, USAGE_TIMEOUT_MS);
+        try {
+          const res = await fetch(`${origin}/v1/keys/logs`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            signal: controller.signal
+          });
+          const data = await res.json().catch(() => null);
+          if (res.status === 401 || res.status === 403) {
+            const err = new Error('unavailable');
+            err.type = 'unavailable';
+            throw err;
+          }
+          if (!res.ok) {
+            const err = new Error('HTTP ' + res.status);
+            err.retryable = res.status === 429 || res.status >= 500;
+            throw err;
+          }
+          if (!data || !Array.isArray(data.logs)) throw new Error('invalid_usage_response');
+          return {
+            logs: data.logs.map(sanitizeLog).filter(Boolean),
+            total: Number.isFinite(Number(data.total)) ? Number(data.total) : data.logs.length
+          };
+        } catch (err) {
+          if (err.type === 'unavailable') throw err;
+          if (err.name === 'AbortError' && !timedOut) throw err;
+          lastError = err;
+        } finally {
+          clearTimeout(timer);
+          if (historyController === controller) historyController = null;
+        }
+      }
+
+      const controller = new AbortController();
+      historyController = controller;
+      const timer = setTimeout(() => controller.abort(), USAGE_TIMEOUT_MS);
+      try {
+        const res = await fetch(MODELS_PROXY_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ action: 'usage', api_key: apiKey }),
+          signal: controller.signal
+        });
+        const data = await res.json();
+        if (res.status === 401 || res.status === 403) {
+          const err = new Error('unavailable');
+          err.type = 'unavailable';
+          throw err;
+        }
+        if (!res.ok || data.success === false || !Array.isArray(data.logs)) {
+          throw lastError || new Error(data.message || 'Could not load request history.');
+        }
+        return {
+          logs: data.logs.map(sanitizeLog).filter(Boolean),
+          total: Number.isFinite(Number(data.total)) ? Number(data.total) : data.logs.length
+        };
+      } finally {
+        clearTimeout(timer);
+        if (historyController === controller) historyController = null;
+      }
+    }
+
+    async function refreshHistory(background = false) {
+      const apiKey = state.apiKey.trim();
+      if (!apiKey) {
+        state.history = { status: 'idle', logs: [], total: 0, updatedAt: null, errorType: '' };
+        renderHistory();
+        return false;
+      }
+      if (background && historyController) return false;
+      if (historyController) historyController.abort();
+      const reqId = ++historyRequestId;
+      const prev = state.history;
+      if (!background || !prev.logs.length) {
+        state.history = { ...prev, status: 'loading', errorType: '' };
+        renderHistory();
+      }
+      try {
+        const result = await requestHistoryLogs(apiKey);
+        if (reqId !== historyRequestId || apiKey !== state.apiKey.trim()) return false;
+        const sorted = [...result.logs].sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
+        state.history = {
+          status: 'success',
+          logs: sorted,
+          total: Math.max(result.total, sorted.length),
+          updatedAt: Date.now(),
+          errorType: ''
+        };
+        renderHistory();
+        return true;
+      } catch (err) {
+        if (reqId !== historyRequestId || apiKey !== state.apiKey.trim()) return false;
+        if (background && prev.logs.length) {
+          state.history = prev;
+        } else {
+          state.history = {
+            ...prev,
+            status: 'error',
+            errorType: err.type === 'unavailable' ? 'unavailable' : 'network'
+          };
+        }
+        renderHistory();
+        return false;
+      }
+    }
+
+    function renderHistory() {
+      const panel = $('#historyPanel');
+      const summary = $('#historySummary');
+      const refreshBtn = $('#historyRefreshBtn');
+      const { status, logs, total, updatedAt, errorType } = state.history;
+
+      refreshBtn.disabled = status === 'loading';
+      refreshBtn.textContent = status === 'loading' ? 'Refreshing...' : 'Refresh history';
+
+      if (updatedAt) {
+        const time = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' }).format(updatedAt);
+        $('#historyUpdated').textContent = `Updated at ${time}`;
+      } else {
+        $('#historyUpdated').textContent = status === 'loading' ? 'Loading request history...' : 'History has not been loaded yet';
+      }
+
+      const hasLogs = Array.isArray(logs) && logs.length > 0;
+      summary.hidden = !hasLogs;
+
+      if (hasLogs) {
+        const spent = logs.reduce((sum, l) => sum + (Number(l.cost_tokens) || 0), 0);
+        const okCount = logs.filter(l => String(l.status).toLowerCase() === 'success').length;
+        $('#historyShown').textContent = formatNumber(logs.length, 0);
+        $('#historyTotal').textContent = `total: ${formatNumber(total, 0)}`;
+        $('#historySpent').textContent = formatNumber(spent, 0);
+        $('#historySuccessRate').textContent = `${Math.round((okCount / logs.length) * 100)}%`;
+
+        panel.innerHTML = logs.map(log => {
+          const isOk = String(log.status).toLowerCase() === 'success';
+          const latency = Number(log.latency_ms);
+          const latencyText = Number.isFinite(latency) && latency > 0 ? `${(latency / 1000).toFixed(1)}s` : '—';
+          return `
+            <details class="history-row">
+              <summary>
+                <div class="history-row-head">
+                  <div class="history-model-col">
+                    <span class="history-glyph">${escapeHtml(log.model.slice(0, 2).toUpperCase())}</span>
+                    <div class="history-model-text">
+                      <strong>${escapeHtml(log.model)}</strong>
+                      <time>${escapeHtml(formatDate(log.created_at))}</time>
+                    </div>
+                  </div>
+                  <div class="history-tokens">
+                    <strong>${escapeHtml(formatNumber(log.cost_tokens, 0))}</strong> tokens
+                  </div>
+                  <div class="history-status-col">
+                    <span class="status-pill ${isOk ? '' : 'is-error'}">${isOk ? 'Success' : 'Failed'}</span>
+                    <i class="chevron"></i>
+                  </div>
+                </div>
+              </summary>
+              <div class="history-details">
+                <div class="detail-box"><span>Input</span><b>${escapeHtml(formatNumber(log.input_tokens, 0))}</b></div>
+                <div class="detail-box"><span>Output</span><b>${escapeHtml(formatNumber(log.output_tokens, 0))}</b></div>
+                <div class="detail-box"><span>Cached</span><b>${escapeHtml(formatNumber(log.cached_tokens, 0))}</b></div>
+                <div class="detail-box"><span>Reasoning</span><b>${escapeHtml(log.reasoning_effort || '—')}</b></div>
+                <div class="detail-box"><span>Fast mode</span><b>${log.fast ? 'Yes' : 'No'}</b></div>
+                <div class="detail-box"><span>Latency</span><b>${escapeHtml(latencyText)}</b></div>
+                ${!isOk && log.error_message ? `<div class="history-error-box">${escapeHtml(log.error_message)}</div>` : ''}
+              </div>
+            </details>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (status === 'loading') {
+        panel.innerHTML = '<div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>';
+      } else if (status === 'success') {
+        panel.innerHTML = '<div class="history-empty"><h3>No requests yet</h3><p>Once this API key starts making requests, your usage history will appear here.</p></div>';
+      } else if (status === 'error') {
+        const title = errorType === 'unavailable' ? 'History unavailable for this key' : 'Could not load history';
+        const desc = errorType === 'unavailable'
+          ? 'Request logs are only available for keys with logging enabled by the provider.'
+          : 'Check your internet connection and click Refresh history.';
+        panel.innerHTML = `<div class="history-empty is-error"><h3>${title}</h3><p>${desc}</p></div>`;
+      } else {
+        panel.innerHTML = '<div class="history-empty"><h3>Enter an API key first</h3><p>Check your API key to load your request and token history.</p></div>';
+      }
+    }
+
+    // === GUIDES DATA & INSTALL SCRIPTS (Translated to English from base.html) ===
+    const OPENCODE_JSON_TEMPLATE = "{\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"small_model\": \"cheapvibecode/claude-haiku-4-5\",\n  \"provider\": {\n    \"cheapvibecode\": {\n      \"npm\": \"@ai-sdk/openai-compatible\",\n      \"name\": \"CheapVibeCode\",\n      \"options\": { \"baseURL\": \"https://cheapvibecode.ru/v1\" },\n      \"models\": {\n        \"gpt-5.6-sol\": {\n          \"name\": \"GPT 5.6 Sol\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 353000,\n            \"input\": 225000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"none\": {\n              \"reasoningEffort\": \"none\"\n            },\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"gpt-5.6-terra\": {\n          \"name\": \"GPT 5.6 Terra\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 353000,\n            \"input\": 225000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"none\": {\n              \"reasoningEffort\": \"none\"\n            },\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"gpt-5.6-luna\": {\n          \"name\": \"GPT 5.6 Luna\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 353000,\n            \"input\": 225000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"none\": {\n              \"reasoningEffort\": \"none\"\n            },\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"gpt-5.5\": {\n          \"name\": \"GPT 5.5\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1050000,\n            \"input\": 922000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"none\": {\n              \"reasoningEffort\": \"none\"\n            },\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            }\n          }\n        },\n        \"gpt-5.4\": {\n          \"name\": \"GPT 5.4\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1050000,\n            \"input\": 922000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"none\": {\n              \"reasoningEffort\": \"none\"\n            },\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            }\n          }\n        },\n        \"gpt-5.4-mini\": {\n          \"name\": \"GPT 5.4 Mini\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 400000,\n            \"input\": 272000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"none\": {\n              \"reasoningEffort\": \"none\"\n            },\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            }\n          }\n        },\n        \"claude-fable-5\": {\n          \"name\": \"Claude Fable 5\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"claude-opus-5\": {\n          \"name\": \"Claude Opus 5\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"claude-opus-4-8\": {\n          \"name\": \"Claude Opus 4.8\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"claude-opus-4-7\": {\n          \"name\": \"Claude Opus 4.7\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"claude-opus-4-6\": {\n          \"name\": \"Claude Opus 4.6\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 200000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"claude-sonnet-5\": {\n          \"name\": \"Claude Sonnet 5\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"xhigh\": {\n              \"reasoningEffort\": \"xhigh\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"claude-sonnet-4-6\": {\n          \"name\": \"Claude Sonnet 4.6\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 200000,\n            \"output\": 64000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"claude-haiku-4-5\": {\n          \"name\": \"Claude Haiku 4.5\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"pdf\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 200000,\n            \"output\": 64000\n          }\n        },\n        \"glm-5.2\": {\n          \"name\": \"GLM 5.2\",\n          \"modalities\": {\n            \"input\": [\n              \"text\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": false,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 262144,\n            \"output\": 32768\n          },\n          \"variants\": {\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"grok-4.5\": {\n          \"name\": \"Grok 4.5\",\n          \"modalities\": {\n            \"input\": [\n              \"text\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": false,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"input\": 512000,\n            \"output\": 128000,\n            \"context\": 512000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            }\n          }\n        },\n        \"composer-2.5-fast\": {\n          \"name\": \"Composer 2.5 Fast\",\n          \"modalities\": {\n            \"input\": [\n              \"text\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": false,\n          \"reasoning\": false,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"input\": 200000,\n            \"output\": 64000,\n            \"context\": 200000\n          }\n        },\n        \"qwen3.7-max\": {\n          \"name\": \"Qwen3.7 Max\",\n          \"modalities\": {\n            \"input\": [\n              \"text\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": false,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 65536\n          }\n        },\n        \"qwen3.7-plus\": {\n          \"name\": \"Qwen3.7 Plus\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"video\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 65536\n          }\n        },\n        \"kimi-k3\": {\n          \"name\": \"Kimi K3\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"video\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 131072\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"kimi-k2.7-code\": {\n          \"name\": \"Kimi K2.7 Code\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"video\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": false,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 262144,\n            \"output\": 262144\n          }\n        },\n        \"deepseek-v4-pro\": {\n          \"name\": \"DeepSeek V4 Pro\",\n          \"modalities\": {\n            \"input\": [\n              \"text\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": false,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 384000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"deepseek-v4-flash\": {\n          \"name\": \"DeepSeek V4 Flash\",\n          \"modalities\": {\n            \"input\": [\n              \"text\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": false,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 384000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            },\n            \"max\": {\n              \"reasoningEffort\": \"max\"\n            }\n          }\n        },\n        \"minimax-m3\": {\n          \"name\": \"MiniMax M3\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"video\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": false,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 131072\n          },\n          \"variants\": {\n            \"none\": {\n              \"reasoningEffort\": \"none\"\n            },\n            \"thinking\": {\n              \"reasoningEffort\": \"thinking\"\n            }\n          }\n        },\n        \"mimo-v2.5-pro\": {\n          \"name\": \"MiMo V2.5 Pro\",\n          \"modalities\": {\n            \"input\": [\n              \"text\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1048576,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            }\n          }\n        },\n        \"mimo-v2.5\": {\n          \"name\": \"MiMo V2.5\",\n          \"modalities\": {\n            \"input\": [\n              \"text\",\n              \"image\",\n              \"audio\",\n              \"video\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": true,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            }\n          }\n        },\n        \"nemotron-3-ultra\": {\n          \"name\": \"Nemotron 3 Ultra\",\n          \"modalities\": {\n            \"input\": [\n              \"text\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": false,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 1000000,\n            \"output\": 128000\n          },\n          \"variants\": {\n            \"low\": {\n              \"reasoningEffort\": \"low\"\n            },\n            \"medium\": {\n              \"reasoningEffort\": \"medium\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            }\n          }\n        },\n        \"north-mini-code\": {\n          \"name\": \"North Mini Code\",\n          \"modalities\": {\n            \"input\": [\n              \"text\"\n            ],\n            \"output\": [\n              \"text\"\n            ]\n          },\n          \"attachment\": false,\n          \"reasoning\": true,\n          \"temperature\": true,\n          \"tool_call\": true,\n          \"limit\": {\n            \"context\": 256000,\n            \"output\": 64000\n          },\n          \"variants\": {\n            \"none\": {\n              \"reasoningEffort\": \"none\"\n            },\n            \"high\": {\n              \"reasoningEffort\": \"high\"\n            }\n          }\n        }\n      }\n    }\n  },\n  \"disabled_providers\": []\n}";
+
+    function localInstallModelEntries() {
+      const liveRows = Array.isArray(models) && models.length ? models : modelCatalog;
+      return liveRows.reduce((entries, row) => {
+        const id = String(row?.[0] || '').trim();
+        const status = row?.[3];
+        const live = row?.[4];
+        if (!/^[a-z0-9][a-z0-9._:-]*$/i.test(id) || status === 'unavailable') return entries;
+        const name = String(live?.display_name || live?.name || '').trim() || formatModelName(id);
+        const fallbackContext = /gpt-5\.4-mini/i.test(id) ? 400000
+          : /claude-(?:sonnet-4-6|opus-4-6|haiku-4-5)/i.test(id) ? 200000
+          : /grok-4\.[56]/i.test(id) ? 500000
+          : /composer-2\.5-fast/i.test(id) ? 200000 : 1000000;
+        const context = Number(live?.context_window || live?.contextWindow || live?.context_length || live?.max_context_tokens) || fallbackContext;
+        const output = Math.min(Number(live?.max_output_tokens || live?.max_tokens) || (/claude-(?:sonnet-4-6|haiku-4-5)|composer-2\.5-fast/i.test(id) ? 64000 : 128000), context);
+        const inputs = Array.isArray(live?.input_modalities) && live.input_modalities.length ? live.input_modalities.map(String) : (live?.supports_vision ? ['text', 'image'] : ['text']);
+        const outputs = Array.isArray(live?.output_modalities) && live.output_modalities.length ? live.output_modalities.map(String) : ['text'];
+        const reasoning = typeof live?.supports_reasoning === 'boolean' ? live.supports_reasoning : !/composer-2\.5-fast/i.test(id);
+        entries[id] = {
+          name,
+          modalities: { input: inputs, output: outputs },
+          attachment: inputs.some(type => type !== 'text'),
+          reasoning,
+          temperature: !reasoning,
+          tool_call: typeof live?.supports_tools === 'boolean' ? live.supports_tools : true,
+          limit: { context, input: context, output }
+        };
+        return entries;
+      }, {});
+    }
+
+    function cursorModelName(modelId) {
+      let name = String(modelId || '').trim().toLowerCase();
+      if (name.startsWith('claude-')) name = name.slice('claude-'.length);
+      else if (name.startsWith('kimi-')) name = name.slice('kimi-'.length);
+      return `${name}-cursor`;
+    }
+
+    function cursorInstallModelSpecs() {
+      return Object.entries(localInstallModelEntries()).map(([id, value]) => [cursorModelName(id), value.name]);
+    }
+
+    const cursorLegacyModelNames = [
+      'claude-fable-5-cursor', 'claude-opus-5-cursor', 'claude-opus-4-8-cursor',
+      'claude-opus-4-7-cursor', 'claude-opus-4-6-cursor', 'claude-sonnet-5-cursor',
+      'claude-sonnet-4-6-cursor', 'kimi-k3-cursor', 'kimi-k2.7-code-cursor',
+      'grok-build-cursor', 'composer-2.5-cursor', 'grok-composer-2.5-fast-cursor'
+    ];
+
+    function shellCommand(strings, ...values) {
+      return strings.raw.reduce((output, part, index) => {
+        const literal = part.replace(/\\\$\{/g, '${').replace(/\\`/g, '`');
+        return output + literal + (index < values.length ? values[index] : '');
+      }, '');
+    }
+
+    function windowsLocalInstall(clientId) {
+      const key = 'YOUR_API_KEY';
+      const codexDefault = clientId === 'codex-vscode' ? 'gpt-6-astra' : 'gpt-5.6-terra';
+      const entryModels = localInstallModelEntries();
+      const cursorSpecs = cursorInstallModelSpecs();
+      const cursorDefault = ['gpt-5.6-terra-cursor', 'gpt-5.4-cursor', 'sonnet-4-6-cursor'].find(id => cursorSpecs.some(([name]) => name === id)) || cursorSpecs[0]?.[0];
+      const modelJson = JSON.stringify(entryModels, null, 2);
+      const grokDefaultApiId = ['grok-4.6', 'grok-4.5', 'gpt-5.6-terra', 'gpt-5.4', 'composer-2.5-fast'].find(id => entryModels[id]) || Object.keys(entryModels)[0];
+      const grokConfigId = id => id === 'composer-2.5-fast' ? 'grok-composer-2.5-fast' : id;
+      const grokModelIds = Object.keys(entryModels).map(grokConfigId);
+      const grokModelBlock = Object.entries(entryModels).map(([id, value]) => {
+        const configId = grokConfigId(id);
+        return `[model."${configId}"]\nmodel = "${id}"\nbase_url = "https://cheapvibecode.ru/v1"\nname = "${id}"\ndescription = "${value.name}"\napi_key = "${key}"\napi_backend = "chat_completions"\ncontext_window = ${value.limit.context}`;
+      }).join('\n\n');
+
+      if (clientId === 'claude-code') return String.raw`$ErrorActionPreference = 'Stop'
+$ApiKey = '${key}'
+$BaseUrl = 'https://ru.cheapvibecode.ru'
+$Dir = Join-Path $HOME '.claude'
+$Path = Join-Path $Dir 'settings.json'
+$Backup = Join-Path $Dir (Join-Path 'backups' "nexada-claude-code-$(Get-Date -Format yyyyMMdd-HHmmss-fff)")
+$Utf8 = New-Object System.Text.UTF8Encoding($false)
+function Set-Value($Object, $Name, $Value) { if ($Object.PSObject.Properties.Name -contains $Name) { $Object.$Name = $Value } else { $Object | Add-Member -NotePropertyName $Name -NotePropertyValue $Value } }
+New-Item -ItemType Directory -Force $Dir, $Backup | Out-Null
+if (Test-Path $Path) { Copy-Item $Path (Join-Path $Backup 'settings.json') -Force }
+$Config = [pscustomobject]@{}
+if (Test-Path $Path) {
+  try {
+    $Raw = Get-Content $Path -Raw -Encoding UTF8
+    if (-not [string]::IsNullOrWhiteSpace($Raw)) { $Config = $Raw | ConvertFrom-Json }
+  } catch { throw "Claude settings are not valid JSON. Backup: $Backup" }
+}
+if ($null -eq $Config -or $Config -isnot [pscustomobject]) { throw "Claude settings must contain a JSON object. Backup: $Backup" }
+$EnvConfig = if (($Config.PSObject.Properties.Name -contains 'env') -and ($Config.env -is [pscustomobject])) { $Config.env } else { [pscustomobject]@{} }
+Set-Value $EnvConfig 'ANTHROPIC_BASE_URL' $BaseUrl
+Set-Value $EnvConfig 'ANTHROPIC_AUTH_TOKEN' $ApiKey
+Set-Value $Config 'env' $EnvConfig
+$Sandbox = if (($Config.PSObject.Properties.Name -contains 'sandbox') -and ($Config.sandbox -is [pscustomobject])) { $Config.sandbox } else { [pscustomobject]@{} }
+$Network = if (($Sandbox.PSObject.Properties.Name -contains 'network') -and ($Sandbox.network -is [pscustomobject])) { $Sandbox.network } else { [pscustomobject]@{} }
+$Allowed = @(); if (($Network.PSObject.Properties.Name -contains 'allowedDomains') -and ($Network.allowedDomains -is [array])) { $Allowed = @($Network.allowedDomains) }
+Set-Value $Network 'allowedDomains' ([object[]]@($Allowed + 'ru.cheapvibecode.ru' | Select-Object -Unique))
+Set-Value $Sandbox 'network' $Network
+Set-Value $Config 'sandbox' $Sandbox
+[IO.File]::WriteAllText($Path, ($Config | ConvertTo-Json -Depth 30) + [Environment]::NewLine, $Utf8)
+Write-Host "Claude Code configured: $Path"
+Write-Host "Backup: $Backup"`;
+
+      if (clientId === 'claude-app') return String.raw`$ErrorActionPreference = 'Stop'
+$ApiKey = '${key}'
+$BaseUrl = 'https://ru.cheapvibecode.ru'
+$Stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+$Utf8 = New-Object System.Text.UTF8Encoding($false)
+function Write-Json($Path, $Value) { [IO.File]::WriteAllText($Path, ($Value | ConvertTo-Json -Depth 50) + [Environment]::NewLine, $Utf8) }
+function Read-Object($Path) {
+  if (-not (Test-Path $Path)) { return [pscustomobject]@{} }
+  try {
+    $Raw = Get-Content $Path -Raw -Encoding UTF8
+    if ([string]::IsNullOrWhiteSpace($Raw)) { return [pscustomobject]@{} }
+    $Value = $Raw | ConvertFrom-Json
+    if ($null -eq $Value -or $Value -isnot [pscustomobject]) { throw 'The root value must be a JSON object.' }
+    return $Value
+  } catch { throw "Claude App config is invalid JSON: $Path. Backup: $Backup" }
+}
+function Set-Value($Object, $Name, $Value) { if ($Object.PSObject.Properties.Name -contains $Name) { $Object.$Name = $Value } else { $Object | Add-Member -NotePropertyName $Name -NotePropertyValue $Value } }
+function Remove-Value($Object, $Name) { if ($Object.PSObject.Properties.Name -contains $Name) { $Object.PSObject.Properties.Remove($Name) } }
+function Set-Gateway($Object) {
+  Set-Value $Object 'inferenceProvider' 'gateway'
+  Set-Value $Object 'inferenceGatewayBaseUrl' $BaseUrl
+  Set-Value $Object 'inferenceGatewayApiKey' $ApiKey
+  Set-Value $Object 'inferenceGatewayAuthScheme' 'bearer'
+  Set-Value $Object 'modelDiscoveryEnabled' $true
+  Set-Value $Object 'coworkEgressAllowedHosts' ([object[]]@('*'))
+  Remove-Value $Object 'inferenceGatewayHeaders'
+  Remove-Value $Object 'inferenceCustomHeaders'
+  Remove-Value $Object 'inferenceModels'
+}
+$Candidates = @()
+if (-not [string]::IsNullOrWhiteSpace($env:APPDATA)) { $Candidates += (Join-Path $env:APPDATA 'Claude-3p') }
+if (-not [string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) { $Candidates += (Join-Path $env:LOCALAPPDATA 'Claude-3p') }
+$Candidates = @($Candidates | Select-Object -Unique)
+$Dirs = @($Candidates | Where-Object { Test-Path $_ })
+if (-not $Dirs.Count -and -not [string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) { $Dirs = @(Join-Path $env:LOCALAPPDATA 'Claude-3p') }
+if (-not $Dirs.Count -and -not [string]::IsNullOrWhiteSpace($env:APPDATA)) { $Dirs = @(Join-Path $env:APPDATA 'Claude-3p') }
+if (-not $Dirs.Count) { throw 'Windows did not provide APPDATA or LOCALAPPDATA. Claude App settings could not be found.' }
+foreach ($Dir in $Dirs) {
+  $Library = Join-Path $Dir 'configLibrary'
+  $SettingsPath = Join-Path $Dir 'claude_desktop_config.json'
+  $MetaPath = Join-Path $Library '_meta.json'
+  $Backup = Join-Path $Dir (Join-Path 'backups' "nexada-claude-app-$Stamp")
+  New-Item -ItemType Directory -Force $Dir, $Library, $Backup | Out-Null
+  if (Test-Path $SettingsPath) { Copy-Item $SettingsPath (Join-Path $Backup 'claude_desktop_config.json') -Force }
+  if (Test-Path $MetaPath) { Copy-Item $MetaPath (Join-Path $Backup 'configLibrary-meta.json') -Force }
+  $Settings = Read-Object $SettingsPath
+  Set-Value $Settings 'deploymentMode' '3p'
+  $Enterprise = if (($Settings.PSObject.Properties.Name -contains 'enterpriseConfig') -and ($Settings.enterpriseConfig -is [pscustomobject])) { $Settings.enterpriseConfig } else { [pscustomobject]@{} }
+  Set-Gateway $Enterprise
+  Set-Value $Settings 'enterpriseConfig' $Enterprise
+  Write-Json $SettingsPath $Settings
+  $Meta = Read-Object $MetaPath
+  $Guid = if (($Meta.PSObject.Properties.Name -contains 'appliedId') -and ([string]$Meta.appliedId -match '^[0-9a-fA-F-]{36}$')) { [string]$Meta.appliedId } else { [guid]::NewGuid().ToString() }
+  $Entries = @()
+  if (($Meta.PSObject.Properties.Name -contains 'entries') -and ($Meta.entries -is [array])) { $Entries = @($Meta.entries) }
+  if (-not ($Entries | Where-Object { $_.id -eq $Guid })) { $Entries += [pscustomobject]@{ id=$Guid; name='CheapVibeCode' } }
+  Set-Value $Meta 'appliedId' $Guid
+  Set-Value $Meta 'entries' $Entries
+  Write-Json $MetaPath $Meta
+  $ProfilePath = Join-Path $Library "$Guid.json"
+  if (Test-Path $ProfilePath) { Copy-Item $ProfilePath (Join-Path $Backup 'active-profile.json') -Force }
+  $Profile = Read-Object $ProfilePath
+  Set-Gateway $Profile
+  Write-Json $ProfilePath $Profile
+  Write-Host "Claude App configured: $SettingsPath"
+  Write-Host "Backup: $Backup"
+}
+$Claude = Get-Process -Name 'Claude' -ErrorAction SilentlyContinue
+if ($Claude) { $Claude | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2 }
+Write-Host 'Done. Open Claude App; it will use the third-party Gateway mode.'`;
+
+      if (clientId === 'hermes') return String.raw`$ErrorActionPreference = 'Stop'
+$ApiKey = '${key}'
+$Dir = if (-not [string]::IsNullOrWhiteSpace($env:HERMES_HOME)) { $env:HERMES_HOME } elseif (-not [string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) { Join-Path $env:LOCALAPPDATA 'hermes' } else { Join-Path $HOME '.hermes' }
+$Stamp = Get-Date -Format yyyyMMdd-HHmmss-fff
+$Backup = Join-Path $Dir (Join-Path 'backups' "nexada-hermes-$Stamp")
+$ConfigPath = Join-Path $Dir 'config.yaml'
+$EnvPath = Join-Path $Dir '.env'
+$Utf8 = New-Object System.Text.UTF8Encoding($false)
+New-Item -ItemType Directory -Force $Dir, $Backup | Out-Null
+if (Test-Path $ConfigPath) { Copy-Item $ConfigPath (Join-Path $Backup 'config.yaml') -Force }
+if (Test-Path $EnvPath) { Copy-Item $EnvPath (Join-Path $Backup '.env') -Force }
+$Models = @('${Object.keys(entryModels).join("','")}')
+$Provider = @('  - name: "cheapvibecode"','    base_url: "https://cheapvibecode.ru/v1"','    key_env: "CVC_API_KEY"','    api_mode: chat_completions','    models:') + @($Models | ForEach-Object { '      "' + $_ + '": {}' })
+$Existing = if (Test-Path $ConfigPath) { @(Get-Content $ConfigPath -Encoding UTF8) } else { @() }
+function Split-Section($Lines, $Name) {
+  $Main = New-Object System.Collections.Generic.List[string]; $Section = New-Object System.Collections.Generic.List[string]; $Capture = $false
+  foreach ($Line in $Lines) {
+    if ($Capture -and $Line -match '^[A-Za-z0-9_.-]+\s*:') { $Capture = $false }
+    if (-not $Capture -and $Line -match ('^' + [regex]::Escape($Name) + '\s*:')) { $Capture = $true; continue }
+    if ($Capture) { $Section.Add($Line) } else { $Main.Add($Line) }
+  }
+  [pscustomobject]@{ Main=@($Main); Section=@($Section) }
+}
+$Split = Split-Section $Existing 'custom_providers'
+$ModelSplit = Split-Section $Split.Main 'model'
+$Main = $ModelSplit.Main
+$ModelOther = @($ModelSplit.Section | Where-Object { $_ -notmatch '^\s*(?:provider|default)\s*:' })
+$OtherProviders = New-Object System.Collections.Generic.List[string]
+$Current = New-Object System.Collections.Generic.List[string]
+function Flush-HermesProvider {
+  if ($Current.Count -and (($Current -join [Environment]::NewLine) -notmatch '(?im)^\s*(?:-\s*)?name\s*:\s*[''\"]?cheapvibecode[''\"]?\s*(?:#.*)?$')) { $Current | ForEach-Object { $OtherProviders.Add($_) } }
+  $Current.Clear()
+}
+foreach ($Line in $Split.Section) {
+  if ($Line -match '^\s*-\s+') { Flush-HermesProvider; $Current.Add($Line) }
+  elseif ($Current.Count) { $Current.Add($Line) }
+  else { $OtherProviders.Add($Line) }
+}
+Flush-HermesProvider
+$Kept = New-Object System.Collections.Generic.List[string]
+$Main | ForEach-Object { $Kept.Add($_) }
+while ($Kept.Count -and [string]::IsNullOrWhiteSpace($Kept[$Kept.Count - 1])) { $Kept.RemoveAt($Kept.Count - 1) }
+if ($Kept.Count) { $Kept.Add('') }
+$Kept.Add('custom_providers:')
+$Provider | ForEach-Object { $Kept.Add($_) }
+$OtherProviders | ForEach-Object { $Kept.Add($_) }
+$Kept.Add('')
+$Kept.Add('model:')
+$Kept.Add('  provider: "custom:cheapvibecode"')
+$Kept.Add('  default: "${Object.keys(entryModels).includes('claude-sonnet-4-6') ? 'claude-sonnet-4-6' : Object.keys(entryModels)[0]}"')
+$ModelOther | ForEach-Object { $Kept.Add($_) }
+[IO.File]::WriteAllText($ConfigPath, ([string]::Join([Environment]::NewLine, $Kept) + [Environment]::NewLine), $Utf8)
+$EnvLines = New-Object System.Collections.Generic.List[string]
+if (Test-Path $EnvPath) { Get-Content $EnvPath -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*(?:CVC_API_KEY|CHEAPCODE_API_KEY)\s*=' } | ForEach-Object { $EnvLines.Add($_) } }
+while ($EnvLines.Count -and [string]::IsNullOrWhiteSpace($EnvLines[$EnvLines.Count - 1])) { $EnvLines.RemoveAt($EnvLines.Count - 1) }
+if ($EnvLines.Count) { $EnvLines.Add('') }
+$EnvLines.Add('CVC_API_KEY=' + $ApiKey); $EnvLines.Add('CHEAPCODE_API_KEY=' + $ApiKey)
+[IO.File]::WriteAllText($EnvPath, ([string]::Join([Environment]::NewLine, $EnvLines) + [Environment]::NewLine), $Utf8)
+[Environment]::SetEnvironmentVariable('CVC_API_KEY',$ApiKey,'User')
+[Environment]::SetEnvironmentVariable('CHEAPCODE_API_KEY',$ApiKey,'User')
+Write-Host "Hermes configured: $ConfigPath"
+Write-Host "Backup: $Backup"`;
+
+      if (clientId === 'grok') return String.raw`$ErrorActionPreference = 'Stop'
+$ApiKey = '${key}'
+$Dir = if (-not [string]::IsNullOrWhiteSpace($env:GROK_CONFIG_DIR)) { $env:GROK_CONFIG_DIR } else { Join-Path $HOME '.grok' }
+$Path = Join-Path $Dir 'config.toml'
+$Backup = "$Path.bak.$(Get-Date -Format yyyyMMdd-HHmmss-fff)"
+$Utf8 = New-Object System.Text.UTF8Encoding($false)
+$Managed = @('${grokModelIds.join("','")}')
+New-Item -ItemType Directory -Force $Dir | Out-Null
+if (Test-Path -LiteralPath $Path) { Copy-Item -LiteralPath $Path -Destination $Backup -Force }
+$InputLines = if (Test-Path -LiteralPath $Path) { @(Get-Content -LiteralPath $Path -Encoding UTF8) } else { @() }
+$Lines = New-Object System.Collections.Generic.List[string]
+$Skipping = $false; $InsideManagedBlock = $false
+foreach ($Line in $InputLines) {
+  if ($Line -eq '# >>> Managed models >>>') { $InsideManagedBlock = $true; continue }
+  if ($Line -eq '# <<< Managed models <<<') { $InsideManagedBlock = $false; $Skipping = $false; continue }
+  if ($InsideManagedBlock) { continue }
+  if ($Line -match '^\s*\[model\."?([^"\]]+)"?\]\s*$') { $Skipping = $Managed -contains $Matches[1] }
+  elseif ($Line -match '^\s*\[') { $Skipping = $false }
+  if (-not $Skipping) { $Lines.Add($Line) }
+}
+$ModelsIndex = -1
+for ($Index = 0; $Index -lt $Lines.Count; $Index++) { if ($Lines[$Index] -match '^\s*\[models\]\s*$') { $ModelsIndex = $Index; break } }
+if ($ModelsIndex -lt 0) {
+  $Lines.InsertRange(0, [string[]]@('[models]', 'default = "${grokConfigId(grokDefaultApiId)}"', 'default_reasoning_effort = "medium"', ''))
+} else {
+  $End = $Lines.Count
+  for ($Index = $ModelsIndex + 1; $Index -lt $Lines.Count; $Index++) { if ($Lines[$Index] -match '^\s*\[') { $End = $Index; break } }
+  for ($Index = $End - 1; $Index -gt $ModelsIndex; $Index--) { if ($Lines[$Index] -match '^\s*(?:default|default_reasoning_effort)\s*=') { $Lines.RemoveAt($Index) } }
+  $Lines.Insert($ModelsIndex + 1, 'default_reasoning_effort = "medium"')
+  $Lines.Insert($ModelsIndex + 1, 'default = "${grokConfigId(grokDefaultApiId)}"')
+}
+while ($Lines.Count -and [string]::IsNullOrWhiteSpace($Lines[$Lines.Count - 1])) { $Lines.RemoveAt($Lines.Count - 1) }
+$Lines.Add('')
+$Lines.Add('# >>> Managed models >>>')
+$Block = @'
+${grokModelBlock}
+'@
+$Block -split [Environment]::NewLine | ForEach-Object { $Lines.Add($_) }
+$Lines.Add('# <<< Managed models <<<')
+[IO.File]::WriteAllText($Path, ([string]::Join([Environment]::NewLine, $Lines) + [Environment]::NewLine), $Utf8)
+Write-Host "Grok Build configured with $($Managed.Count) models: $Path"
+if (Test-Path -LiteralPath $Backup) { Write-Host "Backup: $Backup" }`;
+
+      if (clientId === 'opencode') return String.raw`$ErrorActionPreference = 'Stop'
+$ApiKey = '${key}'
+$BaseUrl = 'https://cheapvibecode.ru/v1'
+$Candidates = @()
+if (-not [string]::IsNullOrWhiteSpace($env:OPENCODE_CONFIG_PATH)) { $Candidates += $env:OPENCODE_CONFIG_PATH }
+$Candidates += @((Join-Path $HOME '.config\opencode\opencode.jsonc'), (Join-Path $HOME '.config\opencode\opencode.json'), (Join-Path $HOME '.local\share\opencode\opencode.jsonc'), (Join-Path $HOME '.local\share\opencode\opencode.json'))
+$Path = @($Candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1)
+if (-not $Path) { $Path = if (-not [string]::IsNullOrWhiteSpace($env:OPENCODE_CONFIG_PATH)) { $env:OPENCODE_CONFIG_PATH } else { Join-Path $HOME '.config\opencode\opencode.json' } }
+$Path = [string]$Path
+$Dir = Split-Path -Parent $Path
+$Backup = "$Path.bak.$(Get-Date -Format yyyyMMdd-HHmmss-fff)"
+$Utf8 = New-Object System.Text.UTF8Encoding($false)
+function Set-Value($Object, $Name, $Value) { if ($Object.PSObject.Properties.Name -contains $Name) { $Object.$Name = $Value } else { $Object | Add-Member -NotePropertyName $Name -NotePropertyValue $Value } }
+New-Item -ItemType Directory -Force $Dir | Out-Null
+if (Test-Path -LiteralPath $Path) { Copy-Item -LiteralPath $Path -Destination $Backup -Force }
+$Config = [pscustomobject]@{}
+if (Test-Path -LiteralPath $Path) {
+  try {
+    $Raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    $Json = (($Raw -split [Environment]::NewLine) | Where-Object { -not $_.TrimStart().StartsWith('//') }) -join [Environment]::NewLine
+    if (-not [string]::IsNullOrWhiteSpace($Json)) { $Config = $Json | ConvertFrom-Json }
+  } catch { throw "OpenCode config is not valid JSON/JSONC. Backup: $Backup" }
+}
+if ($null -eq $Config -or $Config -isnot [pscustomobject]) { throw "OpenCode config must contain a JSON object. Backup: $Backup" }
+$Models = ConvertFrom-Json @'
+${modelJson}
+'@
+$ProviderRoot = if (($Config.PSObject.Properties.Name -contains 'provider') -and ($Config.provider -is [pscustomobject])) { $Config.provider } else { [pscustomobject]@{} }
+$CvcProvider = [pscustomobject]@{ npm='@ai-sdk/openai-compatible'; name='CheapVibeCode'; options=[pscustomobject]@{ baseURL=$BaseUrl; apiKey=$ApiKey; headers=[pscustomobject]@{ 'X-CheapVibeCode-Client'='opencode' } }; models=$Models }
+Set-Value $ProviderRoot 'cheapvibecode' $CvcProvider
+Set-Value $Config 'provider' $ProviderRoot
+$Ids = @($Models.PSObject.Properties.Name)
+$DefaultId = if ($Ids -contains 'gpt-5.6-terra') { 'gpt-5.6-terra' } elseif ($Ids.Count) { $Ids[0] } else { throw 'No supported models are available.' }
+$SmallId = if ($Ids -contains 'claude-haiku-4-5') { 'claude-haiku-4-5' } else { $DefaultId }
+Set-Value $Config '$schema' 'https://opencode.ai/config.json'
+Set-Value $Config 'model' "cheapvibecode/$DefaultId"
+Set-Value $Config 'small_model' "cheapvibecode/$SmallId"
+[IO.File]::WriteAllText($Path, ($Config | ConvertTo-Json -Depth 100) + [Environment]::NewLine, $Utf8)
+Write-Host "OpenCode configured: $Path"
+if (Test-Path -LiteralPath $Backup) { Write-Host "Backup: $Backup" }`;
+
+      if (clientId === 'codex-vscode' || clientId === 'codex-app' || clientId === 'codex-cli') return String.raw`$ErrorActionPreference = 'Stop'
+$ApiKey = '${key}'
+$Dir = Join-Path $HOME '.codex'
+$Stamp = Get-Date -Format yyyyMMdd-HHmmss-fff
+$Backup = Join-Path $Dir (Join-Path 'backups' "nexada-${clientId}-$Stamp")
+$Utf8 = New-Object System.Text.UTF8Encoding($false)
+New-Item -ItemType Directory -Force $Dir, $Backup | Out-Null
+if (Test-Path (Join-Path $Dir 'config.toml')) { Copy-Item (Join-Path $Dir 'config.toml') (Join-Path $Backup 'config.toml') -Force }
+$ConfigPath = Join-Path $Dir 'config.toml'
+$InputLines = if (Test-Path $ConfigPath) { @(Get-Content $ConfigPath -Encoding UTF8) } else { @() }
+$Kept = New-Object System.Collections.Generic.List[string]
+$Skip = $false; $InTop = $true
+foreach ($Line in $InputLines) {
+  if ($Line -match '^\s*\[') {
+    $InTop = $false
+    $Skip = $Line -match '^\s*\[model_providers\.cheapvibecode\]\s*$'
+    if ($Skip) { continue }
+  }
+  if ($Skip) { continue }
+  if ($InTop -and $Line -match '^\s*(?:model|model_reasoning_effort|model_provider|web_search)\s*=') { continue }
+  $Kept.Add($Line)
+}
+while ($Kept.Count -and [string]::IsNullOrWhiteSpace($Kept[0])) { $Kept.RemoveAt(0) }
+$Managed = @('model = "${codexDefault}"','model_reasoning_effort = "high"','model_provider = "cheapvibecode"','web_search = "live"','','[model_providers.cheapvibecode]','name = "CheapVibeCode"','base_url = "https://cheapvibecode.ru/backend-api/codex"','wire_api = "responses"','env_key = "CVC_API_KEY"','supports_websockets = false','requires_openai_auth = false','')
+$Out = New-Object System.Collections.Generic.List[string]; $Managed | ForEach-Object { $Out.Add($_) }; $Kept | ForEach-Object { $Out.Add($_) }
+[IO.File]::WriteAllText($ConfigPath, ([string]::Join([Environment]::NewLine, $Out).TrimEnd() + [Environment]::NewLine), $Utf8)
+$env:CVC_API_KEY = $ApiKey
+[Environment]::SetEnvironmentVariable('CVC_API_KEY',$ApiKey,'User')
+Write-Host "Codex configured: $Dir"
+Write-Host "Backup: $Backup"
+Write-Host 'Fully close every Codex and VS Code window, then start the client again.'`;
+
+      return '';
+    }
+
+    function unixShellInstall(clientId, os) {
+      const key = 'YOUR_API_KEY';
+      const codexDefault = clientId === 'codex-vscode' ? 'gpt-6-astra' : 'gpt-5.6-terra';
+      const entryModels = localInstallModelEntries();
+      const modelJson = JSON.stringify(entryModels, null, 2);
+      const grokDefaultApiId = ['grok-4.6', 'grok-4.5', 'gpt-5.6-terra', 'gpt-5.4', 'composer-2.5-fast'].find(id => entryModels[id]) || Object.keys(entryModels)[0];
+      const grokConfigId = id => id === 'composer-2.5-fast' ? 'grok-composer-2.5-fast' : id;
+      const grokModelBlock = Object.entries(entryModels).map(([id, value]) => `[model."${grokConfigId(id)}"]\nmodel = "${id}"\nbase_url = "https://cheapvibecode.ru/v1"\nname = "${id}"\ndescription = "${value.name}"\napi_key = "${key}"\napi_backend = "chat_completions"\ncontext_window = ${value.limit.context}`).join('\n\n');
+
+      if (clientId === 'claude-code') return shellCommand`set -euo pipefail
+API_KEY='${key}'
+BASE_URL='https://ru.cheapvibecode.ru'
+DIR="$HOME/.claude"
+SETTINGS="$DIR/settings.json"
+BACKUP="$DIR/backups/nexada-claude-code-$(date +%Y%m%d-%H%M%S)"
+if ! command -v node >/dev/null 2>&1; then printf '%s\n' 'Node.js is required to safely merge Claude Code settings.' >&2; exit 1; fi
+mkdir -p "$DIR" "$BACKUP"
+[ ! -f "$SETTINGS" ] || cp "$SETTINGS" "$BACKUP/settings.json"
+export NEXADA_CLAUDE_PATH="$SETTINGS" NEXADA_CLAUDE_URL="$BASE_URL" NEXADA_CLAUDE_KEY="$API_KEY"
+node <<'NEXADA_NODE'
+const fs = require('fs');
+const path = process.env.NEXADA_CLAUDE_PATH;
+let data = {};
+try {
+  const raw = fs.existsSync(path) ? fs.readFileSync(path, 'utf8') : '';
+  data = raw.trim() ? JSON.parse(raw) : {};
+} catch (error) { console.error('Claude settings are not valid JSON: ' + error.message); process.exit(1); }
+if (!data || typeof data !== 'object' || Array.isArray(data)) { console.error('Claude settings must contain a JSON object.'); process.exit(1); }
+if (!data.env || typeof data.env !== 'object' || Array.isArray(data.env)) data.env = {};
+data.env.ANTHROPIC_BASE_URL = process.env.NEXADA_CLAUDE_URL;
+data.env.ANTHROPIC_AUTH_TOKEN = process.env.NEXADA_CLAUDE_KEY;
+if (!data.sandbox || typeof data.sandbox !== 'object' || Array.isArray(data.sandbox)) data.sandbox = {};
+if (!data.sandbox.network || typeof data.sandbox.network !== 'object' || Array.isArray(data.sandbox.network)) data.sandbox.network = {};
+const allowed = Array.isArray(data.sandbox.network.allowedDomains) ? data.sandbox.network.allowedDomains : [];
+data.sandbox.network.allowedDomains = [...new Set(allowed.concat('ru.cheapvibecode.ru'))];
+fs.writeFileSync(path, JSON.stringify(data, null, 2) + '\n', { mode: 0o600 });
+NEXADA_NODE
+chmod 600 "$SETTINGS"
+printf '%s\n' 'Claude Code configured.' "Backup: $BACKUP"`;
+
+      if (clientId === 'claude-app' && os === 'mac') return shellCommand`/bin/bash <<'NEXADA_CLAUDE_APP'
+set -euo pipefail
+API_KEY='${key}'
+BASE_URL='https://ru.cheapvibecode.ru'
+DIR="$HOME/Library/Application Support/Claude-3p"
+umask 077
+SETTINGS="$DIR/claude_desktop_config.json"
+LIBRARY="$DIR/configLibrary"
+META="$LIBRARY/_meta.json"
+BACKUP="$DIR/backups/nexada-claude-app-$(date +%Y%m%d-%H%M%S)-$$"
+mkdir -p "$DIR" "$LIBRARY" "$BACKUP"
+/usr/bin/osascript -e 'if application "Claude" is running then tell application "Claude" to quit'
+[ ! -f "$SETTINGS" ] || cp "$SETTINGS" "$BACKUP/claude_desktop_config.json"
+[ ! -f "$META" ] || cp "$META" "$BACKUP/configLibrary-meta.json"
+export NEXADA_APP_DIR="$DIR" NEXADA_APP_BACKUP="$BACKUP"
+export NEXADA_APP_KEY="$API_KEY" NEXADA_APP_URL="$BASE_URL"
+/usr/bin/osascript -l JavaScript <<'NEXADA_APP_JSON'
+ObjC.import('Foundation');
+function run() {
+  var fm = $.NSFileManager.defaultManager;
+  function env(name) { return ObjC.unwrap($.NSProcessInfo.processInfo.environment.objectForKey(name)); }
+  var dir = env('NEXADA_APP_DIR'), backup = env('NEXADA_APP_BACKUP');
+  function object(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+  function read(path) {
+    if (!fm.fileExistsAtPath(path)) return {};
+    var text = $.NSString.stringWithContentsOfFileEncodingError(path, $.NSUTF8StringEncoding, null);
+    if (!text) throw new Error('Cannot read config: ' + path);
+    var raw = ObjC.unwrap(text).replace(/^\uFEFF/, '');
+    if (!raw.trim()) return {};
+    var value = JSON.parse(raw);
+    if (!object(value)) throw new Error('Config must be a JSON object: ' + path);
+    return value;
+  }
+  function gateway(value) {
+    value.inferenceProvider = 'gateway';
+    value.inferenceGatewayBaseUrl = env('NEXADA_APP_URL');
+    value.inferenceGatewayApiKey = env('NEXADA_APP_KEY');
+    value.inferenceGatewayAuthScheme = 'bearer';
+    value.modelDiscoveryEnabled = true;
+    value.coworkEgressAllowedHosts = ['*'];
+    delete value.inferenceGatewayHeaders;
+    delete value.inferenceCustomHeaders;
+    delete value.inferenceModels;
+  }
+  var settingsPath = dir + '/claude_desktop_config.json';
+  var metaPath = dir + '/configLibrary/_meta.json';
+  var settings = read(settingsPath), meta = read(metaPath);
+  var guid = meta.appliedId;
+  if (typeof guid !== 'string' || !/^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$/.test(guid)) {
+    guid = ObjC.unwrap($.NSUUID.UUID.UUIDString).toLowerCase();
+  }
+  var profilePath = dir + '/configLibrary/' + guid + '.json';
+  var profile = read(profilePath);
+  if (fm.fileExistsAtPath(profilePath)) fm.copyItemAtPathToPathError(profilePath, backup + '/active-profile.json', null);
+  settings.deploymentMode = '3p';
+  if (!object(settings.enterpriseConfig)) settings.enterpriseConfig = {};
+  gateway(settings.enterpriseConfig);
+  gateway(profile);
+  meta.appliedId = guid;
+  if (!Array.isArray(meta.entries)) meta.entries = [];
+  if (!meta.entries.some(function(entry) { return object(entry) && entry.id === guid; })) {
+    meta.entries.push({id: guid, name: 'CheapVibeCode'});
+  }
+  function write(path, value) {
+    $(JSON.stringify(value, null, 2) + '\n').writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null);
+    fm.setAttributesOfItemAtPathError($({NSFilePosixPermissions: 384}), path, null);
+  }
+  write(profilePath, profile);
+  write(metaPath, meta);
+  write(settingsPath, settings);
+}
+NEXADA_APP_JSON
+unset NEXADA_APP_KEY
+sleep 1
+open -a 'Claude' || true
+printf '%s\n' 'Claude App configured.' "Backup: $BACKUP"
+NEXADA_CLAUDE_APP`;
+
+      if (clientId === 'hermes') {
+        const yamlModels = Object.keys(entryModels).map(id => `      "${id}": {}`).join('\n');
+        const defaultModel = Object.keys(entryModels).includes('claude-sonnet-4-6') ? 'claude-sonnet-4-6' : Object.keys(entryModels)[0];
+        return shellCommand`set -euo pipefail
+API_KEY='${key}'
+if [ -n "\${HERMES_HOME:-}" ]; then DIR="$HERMES_HOME"; else DIR="$HOME/.hermes"; fi
+CONFIG="$DIR/config.yaml"
+ENV_FILE="$DIR/.env"
+BACKUP="$DIR/backups/nexada-hermes-$(date +%Y%m%d-%H%M%S)"
+if ! command -v node >/dev/null 2>&1; then printf '%s\n' 'Node.js is required to safely merge Hermes settings.' >&2; exit 1; fi
+mkdir -p "$DIR" "$BACKUP"
+[ ! -f "$CONFIG" ] || cp "$CONFIG" "$BACKUP/config.yaml"
+[ ! -f "$ENV_FILE" ] || cp "$ENV_FILE" "$BACKUP/.env"
+export NEXADA_HERMES_CONFIG="$CONFIG" NEXADA_HERMES_ENV="$ENV_FILE" NEXADA_HERMES_KEY="$API_KEY"
+node <<'NEXADA_NODE'
+const fs = require('fs');
+const configPath = process.env.NEXADA_HERMES_CONFIG;
+const envPath = process.env.NEXADA_HERMES_ENV;
+let lines = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8').split(/\r?\n/) : [];
+function splitSection(source, name) {
+  const main = [], section = []; let capture = false;
+  for (const line of source) {
+    if (capture && /^[A-Za-z0-9_.-]+\s*:/.test(line)) capture = false;
+    if (!capture && new RegExp('^' + name.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&') + '\\s*:').test(line)) { capture = true; continue; }
+    (capture ? section : main).push(line);
+  }
+  return { main, section };
+}
+const custom = splitSection(lines, 'custom_providers');
+const model = splitSection(custom.main, 'model');
+const modelOther = model.section.filter(line => !/^\s*(?:provider|default)\s*:/.test(line));
+const blocks = []; let current = [];
+for (const line of custom.section) { if (/^\s*-\s+/.test(line) && current.length) { blocks.push(current); current = []; } current.push(line); }
+if (current.length) blocks.push(current);
+const otherProviders = blocks.filter(block => !/^\s*(?:-\s*)?name\s*:\s*['"]?cheapvibecode['"]?\s*(?:#.*)?$/im.test(block.join('\n'))).flat();
+while (model.main.length && !model.main.at(-1).trim()) model.main.pop();
+const managed = \`custom_providers:
+  - name: "cheapvibecode"
+    base_url: "https://cheapvibecode.ru/v1"
+    key_env: "CVC_API_KEY"
+    api_mode: chat_completions
+    models:
+${yamlModels}
+\${otherProviders.join('\n')}
+
+model:
+  provider: "custom:cheapvibecode"
+  default: "${defaultModel}"
+\${modelOther.join('\n')}\`;
+fs.writeFileSync(configPath, (model.main.length ? model.main.join('\n') + '\n\n' : '') + managed + '\n', { mode: 0o600 });
+let env = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8').split(/\r?\n/) : [];
+env = env.filter(line => !/^\s*(?:export\s+)?(?:CVC_API_KEY|CHEAPCODE_API_KEY)\s*=/.test(line));
+while (env.length && !env.at(-1).trim()) env.pop();
+if (env.length) env.push('');
+env.push('CVC_API_KEY=' + process.env.NEXADA_HERMES_KEY, 'CHEAPCODE_API_KEY=' + process.env.NEXADA_HERMES_KEY);
+fs.writeFileSync(envPath, env.join('\n') + '\n', { mode: 0o600 });
+NEXADA_NODE
+chmod 600 "$CONFIG" "$ENV_FILE"
+printf '%s\n' 'Hermes configured.' "Backup: $BACKUP"`;
+      }
+
+      if (clientId === 'grok') return shellCommand`set -euo pipefail
+API_KEY='${key}'
+DIR="\${GROK_CONFIG_DIR:-$HOME/.grok}"
+PATH_FILE="$DIR/config.toml"
+BACKUP="$PATH_FILE.bak.$(date +%Y%m%d-%H%M%S)"
+if ! command -v node >/dev/null 2>&1; then printf '%s\n' 'Node.js is required to safely merge Grok Build settings.' >&2; exit 1; fi
+mkdir -p "$DIR"
+[ ! -f "$PATH_FILE" ] || cp "$PATH_FILE" "$BACKUP"
+export NEXADA_GROK_PATH="$PATH_FILE" NEXADA_GROK_DEFAULT='${grokConfigId(grokDefaultApiId)}'
+node <<'NEXADA_NODE'
+const fs = require('fs');
+const path = process.env.NEXADA_GROK_PATH;
+let text = fs.existsSync(path) ? fs.readFileSync(path, 'utf8') : '';
+text = text.replace(/(?:^|\n)# >>> Managed models >>>[\s\S]*?# <<< Managed models <<<\s*/g, '\n').trimEnd();
+let lines = text ? text.split(/\r?\n/) : [];
+let index = lines.findIndex(line => /^\s*\[models\]\s*$/.test(line));
+if (index < 0) lines.unshift('[models]', 'default = "' + process.env.NEXADA_GROK_DEFAULT + '"', 'default_reasoning_effort = "medium"', '');
+else {
+  let end = lines.findIndex((line, position) => position > index && /^\s*\[/.test(line));
+  if (end < 0) end = lines.length;
+  lines = lines.filter((line, position) => position <= index || position >= end || !/^\s*(?:default|default_reasoning_effort)\s*=/.test(line));
+  index = lines.findIndex(line => /^\s*\[models\]\s*$/.test(line));
+  lines.splice(index + 1, 0, 'default = "' + process.env.NEXADA_GROK_DEFAULT + '"', 'default_reasoning_effort = "medium"');
+}
+text = lines.join('\n').trimEnd();
+const block = String.raw\`# >>> Managed models >>>
+${grokModelBlock}
+# <<< Managed models <<<\`;
+fs.writeFileSync(path, (text ? text + '\n\n' : '') + block + '\n', { mode: 0o600 });
+NEXADA_NODE
+chmod 600 "$PATH_FILE"
+printf '%s\n' 'Grok Build configured.' "Backup: $BACKUP"`;
+
+      if (clientId === 'opencode') return shellCommand`set -euo pipefail
+API_KEY='${key}'
+if ! command -v node >/dev/null 2>&1; then printf '%s\n' 'Node.js is required to safely merge OpenCode settings.' >&2; exit 1; fi
+if [ -n "\${OPENCODE_CONFIG_PATH:-}" ]; then PATH_FILE="$OPENCODE_CONFIG_PATH"; else
+  PATH_FILE=''
+  for candidate in "$HOME/.config/opencode/opencode.jsonc" "$HOME/.config/opencode/opencode.json" "$HOME/.local/share/opencode/opencode.jsonc" "$HOME/.local/share/opencode/opencode.json"; do [ ! -f "$candidate" ] || { PATH_FILE="$candidate"; break; }; done
+  [ -n "$PATH_FILE" ] || PATH_FILE="$HOME/.config/opencode/opencode.json"
+fi
+BACKUP="$PATH_FILE.bak.$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$(dirname "$PATH_FILE")"
+[ ! -f "$PATH_FILE" ] || cp "$PATH_FILE" "$BACKUP"
+export NEXADA_OPENCODE_PATH="$PATH_FILE" NEXADA_OPENCODE_KEY="$API_KEY"
+node <<'NEXADA_NODE'
+const fs = require('fs');
+const path = process.env.NEXADA_OPENCODE_PATH;
+let config = {};
+try {
+  const raw = fs.existsSync(path) ? fs.readFileSync(path, 'utf8') : '';
+  const json = raw.split(/\r?\n/).filter(line => !line.trimStart().startsWith('//')).join('\n');
+  config = json.trim() ? JSON.parse(json) : {};
+} catch (error) { console.error('OpenCode config is not valid JSON/JSONC: ' + error.message); process.exit(1); }
+if (!config || typeof config !== 'object' || Array.isArray(config)) { console.error('OpenCode config must contain a JSON object.'); process.exit(1); }
+const models = ${modelJson};
+config.$schema = 'https://opencode.ai/config.json';
+if (!config.provider || typeof config.provider !== 'object' || Array.isArray(config.provider)) config.provider = {};
+config.provider.cheapvibecode = { npm: '@ai-sdk/openai-compatible', name: 'CheapVibeCode', options: { baseURL: 'https://cheapvibecode.ru/v1', apiKey: process.env.NEXADA_OPENCODE_KEY, headers: { 'X-CheapVibeCode-Client': 'opencode' } }, models };
+const ids = Object.keys(models);
+const normal = ids.includes('gpt-5.6-terra') ? 'gpt-5.6-terra' : ids[0];
+const small = ids.includes('claude-haiku-4-5') ? 'claude-haiku-4-5' : normal;
+config.model = 'cheapvibecode/' + normal;
+config.small_model = 'cheapvibecode/' + small;
+fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
+NEXADA_NODE
+chmod 600 "$PATH_FILE"
+printf '%s\n' 'OpenCode configured.' "Backup: $BACKUP"`;
+
+      if (clientId === 'codex-vscode' || clientId === 'codex-app' || clientId === 'codex-cli') return shellCommand`set -euo pipefail
+API_KEY='${key}'
+DIR="$HOME/.codex"
+BACKUP="$DIR/backups/nexada-${clientId}-$(date +%Y%m%d-%H%M%S)"
+if ! command -v node >/dev/null 2>&1; then printf '%s\n' 'Node.js is required to safely merge Codex settings.' >&2; exit 1; fi
+mkdir -p "$DIR" "$BACKUP"
+[ ! -f "$DIR/config.toml" ] || cp "$DIR/config.toml" "$BACKUP/config.toml"
+export NEXADA_CODEX_DIR="$DIR" NEXADA_CODEX_KEY="$API_KEY"
+node <<'NEXADA_NODE'
+const fs = require('fs'), path = require('path');
+const dir = process.env.NEXADA_CODEX_DIR;
+const configPath = path.join(dir, 'config.toml');
+let lines = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8').split(/\r?\n/) : [];
+const kept = []; let skip = false, inTop = true;
+for (const line of lines) {
+  if (/^\s*\[/.test(line)) { inTop = false; skip = /^\s*\[model_providers\.cheapvibecode\]\s*$/.test(line); if (skip) continue; }
+  if (skip) continue;
+  if (inTop && /^\s*(?:model|model_reasoning_effort|model_provider|web_search)\s*=/.test(line)) continue;
+  kept.push(line);
+}
+while (kept.length && !kept[0].trim()) kept.shift();
+const managed = ['model = "${codexDefault}"','model_reasoning_effort = "high"','model_provider = "cheapvibecode"','web_search = "live"','','[model_providers.cheapvibecode]','name = "CheapVibeCode"','base_url = "https://cheapvibecode.ru/backend-api/codex"','wire_api = "responses"','env_key = "CVC_API_KEY"','supports_websockets = false','requires_openai_auth = false',''];
+fs.writeFileSync(configPath, managed.concat(kept).join('\n').trimEnd() + '\n', { mode: 0o600 });
+NEXADA_NODE
+chmod 600 "$DIR/config.toml"
+for PROFILE in "$HOME/.profile" "$HOME/.zprofile" "$HOME/.zshrc" "$HOME/.bashrc"; do
+  [ -f "$PROFILE" ] || { [ "$PROFILE" = "$HOME/.profile" ] && : > "$PROFILE" || continue; }
+  cp "$PROFILE" "$BACKUP/$(basename "$PROFILE")"
+  TMP="$PROFILE.nexada.tmp.$$"
+  sed -E '/^export CVC_API_KEY=/d' "$PROFILE" > "$TMP"
+  printf '%s\n' "export CVC_API_KEY='${key}'" >> "$TMP"
+  mv "$TMP" "$PROFILE"
+done
+export CVC_API_KEY="$API_KEY"
+${os === 'mac' ? `launchctl setenv CVC_API_KEY "$API_KEY" || true\n` : `command -v systemctl >/dev/null 2>&1 && systemctl --user set-environment CVC_API_KEY="$API_KEY" >/dev/null 2>&1 || true\n`}printf '%s\n' 'Codex configured.' "Backup: $BACKUP" 'Restart Codex and VS Code to apply changes.'`;
+
+      return '';
+    }
+
+    function localInstallCommand(os, clientId) {
+      const supported = new Set([
+        'windows:claude-code', 'windows:claude-app', 'windows:hermes', 'windows:grok', 'windows:opencode',
+        'windows:codex-vscode', 'windows:codex-app', 'windows:codex-cli',
+        'mac:claude-code', 'mac:claude-app', 'mac:hermes', 'mac:grok', 'mac:opencode',
+        'mac:codex-vscode', 'mac:codex-app', 'mac:codex-cli',
+        'linux:claude-code', 'linux:hermes', 'linux:grok', 'linux:opencode',
+        'linux:codex-vscode', 'linux:codex-cli'
+      ]);
+      if (!supported.has(`${os}:${clientId}`)) return '';
+      return os === 'windows' ? windowsLocalInstall(clientId) : unixShellInstall(clientId, os);
+    }
+
+    const removalCommands = {
+      windows: {
+        'claude-code': String.raw`$ErrorActionPreference = 'Stop'
+$Path = Join-Path $HOME '.claude\settings.json'
+if (Test-Path $Path) {
+  $Raw = Get-Content $Path -Raw -Encoding UTF8; $Data = $Raw | ConvertFrom-Json
+  if ($Data.env -is [psobject]) { foreach ($Name in @('ANTHROPIC_BASE_URL','ANTHROPIC_AUTH_TOKEN')) { $Data.env.PSObject.Properties.Remove($Name) }; if (-not $Data.env.PSObject.Properties.Count) { $Data.PSObject.Properties.Remove('env') } }
+  if ($Data.sandbox.network.allowedDomains -is [array]) { $Data.sandbox.network.allowedDomains = @($Data.sandbox.network.allowedDomains | Where-Object { $_ -ne 'ru.cheapvibecode.ru' }); if (-not $Data.sandbox.network.allowedDomains.Count) { $Data.sandbox.network.PSObject.Properties.Remove('allowedDomains') } }
+  [IO.File]::WriteAllText($Path, ($Data | ConvertTo-Json -Depth 30) + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
+}
+Write-Host 'API settings removed from Claude Code. Restart Claude Code.'`,
+        'claude-app': String.raw`$ErrorActionPreference = 'Stop'
+$Candidates = @(); if ($env:APPDATA) { $Candidates += (Join-Path $env:APPDATA 'Claude-3p') }; if ($env:LOCALAPPDATA) { $Candidates += (Join-Path $env:LOCALAPPDATA 'Claude-3p') }
+foreach ($Dir in @($Candidates | Select-Object -Unique)) {
+  $Path = Join-Path $Dir 'claude_desktop_config.json'; if (-not (Test-Path $Path)) { continue }
+  $Data = Get-Content $Path -Raw -Encoding UTF8 | ConvertFrom-Json; $Managed = $false
+  if ($Data.enterpriseConfig -is [psobject] -and [string]$Data.enterpriseConfig.inferenceGatewayBaseUrl -eq 'https://ru.cheapvibecode.ru') {
+    foreach ($Name in @('inferenceProvider','inferenceGatewayBaseUrl','inferenceGatewayApiKey','inferenceGatewayAuthScheme','modelDiscoveryEnabled','coworkEgressAllowedHosts','inferenceGatewayHeaders','inferenceCustomHeaders','inferenceModels')) { $Data.enterpriseConfig.PSObject.Properties.Remove($Name) }; if (-not $Data.enterpriseConfig.PSObject.Properties.Count) { $Data.PSObject.Properties.Remove('enterpriseConfig') }; $Managed = $true
+  }
+  if ($Managed -and [string]$Data.deploymentMode -eq '3p') { $Data.PSObject.Properties.Remove('deploymentMode') }
+  if ($Managed) { [IO.File]::WriteAllText($Path, ($Data | ConvertTo-Json -Depth 50) + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false))) }
+}
+Write-Host 'API settings removed from Claude App. Restart Claude App.'`
+      },
+      mac: {
+        'claude-code': shellCommand`set -eu
+PATH_FILE="$HOME/.claude/settings.json"
+if [ -f "$PATH_FILE" ]; then
+  node - "$PATH_FILE" <<'NEXADA_NODE'
+const fs=require('fs'), path=process.argv[2]; let d=JSON.parse(fs.readFileSync(path,'utf8')); if(d.env&&typeof d.env==='object'){delete d.env.ANTHROPIC_BASE_URL;delete d.env.ANTHROPIC_AUTH_TOKEN;if(!Object.keys(d.env).length)delete d.env;} fs.writeFileSync(path,JSON.stringify(d,null,2)+'\n');
+NEXADA_NODE
+fi
+printf '%s\n' 'API settings removed from Claude Code. Restart Claude Code.'`
+      },
+      linux: {
+        'claude-code': shellCommand`set -eu
+PATH_FILE="$HOME/.claude/settings.json"
+if [ -f "$PATH_FILE" ]; then
+  node - "$PATH_FILE" <<'NEXADA_NODE'
+const fs=require('fs'), path=process.argv[2]; let d=JSON.parse(fs.readFileSync(path,'utf8')); if(d.env&&typeof d.env==='object'){delete d.env.ANTHROPIC_BASE_URL;delete d.env.ANTHROPIC_AUTH_TOKEN;if(!Object.keys(d.env).length)delete d.env;} fs.writeFileSync(path,JSON.stringify(d,null,2)+'\n');
+NEXADA_NODE
+fi
+printf '%s\n' 'API settings removed from Claude Code. Restart Claude Code.'`
+      }
+    };
+
+    function modelIdList() {
+      return modelCatalog.map(([id]) => id);
+    }
+
+    function cursorGuideBlocks(os) {
+      const available = (Array.isArray(models) && models.length ? models : modelCatalog)
+        .filter(row => row?.[3] !== 'unavailable')
+        .map(row => String(row?.[0] || '').trim())
+        .filter(id => /^[a-z0-9][a-z0-9._:-]*$/i.test(id) && !id.endsWith('-cursor'))
+        .map(cursorModelName);
+      const unique = [...new Set(available)];
+      const preferred = ['gpt-5.6-terra-cursor', 'gpt-5.4-cursor', 'sonnet-4-6-cursor'];
+      const defaultModel = preferred.find(id => unique.includes(id)) || unique[0] || 'gpt-5.6-terra-cursor';
+      return [
+        { type: 'text', value: 'Open Cursor → Settings → Models and add an OpenAI-compatible API:' },
+        { type: 'code', title: 'Cursor Settings', value: `Base URL: https://cheapvibecode.ru/v1\nAPI Key: YOUR_API_KEY\nModel: ${defaultModel}` },
+        { type: 'text', value: 'Add any of the supported models below (using the -cursor suffix):' },
+        { type: 'code', title: 'Supported Cursor Models', value: unique.join('\n') }
+      ];
+    }
+
+    function codexGuideBlocks(os, clientId) {
+      const model = clientId === 'codex-vscode' ? 'gpt-6-astra' : 'gpt-5.6-terra';
+      const configPath = os === 'windows' ? '%USERPROFILE%\\.codex\\config.toml' : '~/.codex/config.toml';
+      const config = `model = "${model}"
+model_reasoning_effort = "high"
+model_provider = "cheapvibecode"
+
+[model_providers.cheapvibecode]
+name = "CheapVibeCode"
+base_url = "https://cheapvibecode.ru/backend-api/codex"
+wire_api = "responses"
+env_key = "CVC_API_KEY"
+supports_websockets = false
+requires_openai_auth = false`;
+
+      const blocks = [
+        { type: 'text', value: `Completely close all VS Code and Codex windows. Open or create ${configPath} and add the following configuration:` },
+        { type: 'code', title: 'config.toml', value: config }
+      ];
+
+      if (os === 'windows') {
+        blocks.push(
+          { type: 'text', value: 'Then set your API key in PowerShell:' },
+          { type: 'code', title: 'PowerShell', value: '[Environment]::SetEnvironmentVariable("CVC_API_KEY","YOUR_API_KEY","User")\n$env:CVC_API_KEY="YOUR_API_KEY"' },
+          { type: 'text', value: 'Reopen VS Code / Codex. Setting requires_openai_auth = false ensures Codex reads your key from CVC_API_KEY rather than an existing OpenAI login.' }
+        );
+      } else if (os === 'mac') {
+        blocks.push(
+          { type: 'text', value: 'Then set your API key in Terminal (and save the export line to ~/.zprofile or ~/.zshrc):' },
+          { type: 'code', title: 'Terminal', value: 'export CVC_API_KEY="YOUR_API_KEY"\nlaunchctl setenv CVC_API_KEY "YOUR_API_KEY"' },
+          { type: 'text', value: 'Reopen VS Code / Codex. Setting requires_openai_auth = false ensures Codex uses CVC_API_KEY instead of an old Keychain login.' }
+        );
+      } else {
+        blocks.push(
+          { type: 'text', value: 'Add the environment variable to ~/.profile (or ~/.bashrc / ~/.zshrc) and launch VS Code from that terminal:' },
+          { type: 'code', title: 'Terminal', value: 'export CVC_API_KEY="YOUR_API_KEY"' },
+          { type: 'text', value: 'Reopen VS Code / Codex. Setting requires_openai_auth = false ensures Codex uses CVC_API_KEY.' }
+        );
+      }
+      return blocks;
+    }
+
+    function buildManualBlocks(os, clientId) {
+      if (clientId === 'cursor') return cursorGuideBlocks(os);
+      if (['codex-vscode', 'codex-app', 'codex-cli'].includes(clientId)) return codexGuideBlocks(os, clientId);
+
+      const osName = os === 'windows' ? 'Windows' : os === 'mac' ? 'macOS' : 'Linux';
+      const defaultModel = 'gpt-5.6-terra';
+      const allModels = modelIdList().join('\n');
+
+      if (clientId === 'claude-code') {
+        if (os === 'windows') {
+          return [
+            { type: 'text', value: 'Open your %USERPROFILE%\\.claude folder and create or update settings.json:' },
+            { type: 'code', title: 'settings.json', value: `{\n  "env": {\n    "ANTHROPIC_BASE_URL": "https://ru.cheapvibecode.ru",\n    "ANTHROPIC_AUTH_TOKEN": "YOUR_API_KEY",\n    "ANTHROPIC_MODEL": "claude-sonnet-4-6"\n  }\n}` },
+            { type: 'text', value: 'Optionally create codex-sale.env inside the same folder:' },
+            { type: 'code', title: 'codex-sale.env', value: 'ANTHROPIC_BASE_URL=https://ru.cheapvibecode.ru\nANTHROPIC_AUTH_TOKEN=YOUR_API_KEY\nANTHROPIC_MODEL=claude-sonnet-4-6' },
+            { type: 'text', value: 'Or set the environment variables directly in PowerShell:' },
+            { type: 'code', title: 'PowerShell', value: '[Environment]::SetEnvironmentVariable("ANTHROPIC_BASE_URL","https://ru.cheapvibecode.ru","User")\n[Environment]::SetEnvironmentVariable("ANTHROPIC_AUTH_TOKEN","YOUR_API_KEY","User")\n[Environment]::SetEnvironmentVariable("ANTHROPIC_MODEL","claude-sonnet-4-6","User")' }
+          ];
+        }
+        return [
+          { type: 'text', value: 'Open or create ~/.claude/settings.json and replace its contents with:' },
+          { type: 'code', title: '~/.claude/settings.json', value: `{\n  "env": {\n    "ANTHROPIC_BASE_URL": "https://ru.cheapvibecode.ru",\n    "ANTHROPIC_AUTH_TOKEN": "YOUR_API_KEY"\n  }\n}` }
+        ];
+      }
+
+      if (clientId === 'claude-app') {
+        if (os === 'windows') {
+          return [
+            { type: 'text', value: 'Open the %LOCALAPPDATA%\\Claude-3p folder. Create or edit claude_desktop_config.json:' },
+            { type: 'code', title: 'claude_desktop_config.json', value: `{\n  "deploymentMode": "3p",\n  "enterpriseConfig": {\n    "inferenceProvider": "gateway",\n    "inferenceGatewayBaseUrl": "https://ru.cheapvibecode.ru",\n    "inferenceGatewayApiKey": "YOUR_API_KEY",\n    "inferenceGatewayAuthScheme": "bearer",\n    "modelDiscoveryEnabled": true,\n    "coworkEgressAllowedHosts": ["*"]\n  }\n}` },
+            { type: 'text', value: 'Inside Claude-3p, create a configLibrary folder. Generate a GUID in PowerShell with [guid]::NewGuid() and create _meta.json:' },
+            { type: 'code', title: 'configLibrary/_meta.json', value: '{\n  "appliedId": "YOUR_GUID",\n  "entries": [\n    {\n      "id": "YOUR_GUID",\n      "name": "CheapVibeCode"\n    }\n  ]\n}' },
+            { type: 'text', value: 'In configLibrary, create <YOUR_GUID>.json (e.g. 3cdb634d-714f-4f76-9dd8-1c82b1b0b45e.json) with:' },
+            { type: 'code', title: '<YOUR_GUID>.json', value: `{\n  "inferenceProvider": "gateway",\n  "inferenceGatewayBaseUrl": "https://ru.cheapvibecode.ru",\n  "inferenceGatewayApiKey": "YOUR_API_KEY",\n  "inferenceGatewayAuthScheme": "bearer",\n  "modelDiscoveryEnabled": true,\n  "coworkEgressAllowedHosts": ["*"]\n}` },
+            { type: 'text', value: 'Fully restart Claude App to apply the gateway configuration.' }
+          ];
+        }
+        return [
+          { type: 'text', value: 'Use the Quick Local Setup command above to configure Claude App automatically on macOS (it creates a backup before applying the 3p gateway settings).' }
+        ];
+      }
+
+      if (clientId === 'hermes') {
+        if (os === 'windows') {
+          return [
+            { type: 'text', value: 'Go to %LOCALAPPDATA%\\hermes and create or replace config.yaml:' },
+            { type: 'code', title: 'config.yaml', value: `custom_providers:\n  - name: "cheapvibecode"\n    base_url: "https://cheapvibecode.ru/v1"\n    key_env: "CVC_API_KEY"\n    api_mode: chat_completions\n    models:\n      "claude-sonnet-4-6": {}\n      "claude-opus-4-7": {}\n      "gpt-5.6-terra": {}\n      "gpt-5.4": {}\n      "grok-4.5": {}\n      "deepseek-v4-pro": {}\n\nmodel:\n  provider: "custom:cheapvibecode"\n  default: "claude-sonnet-4-6"` },
+            { type: 'text', value: 'Create or update .env in the same folder:' },
+            { type: 'code', title: '.env', value: 'CVC_API_KEY=YOUR_API_KEY\nCHEAPCODE_API_KEY=YOUR_API_KEY' },
+            { type: 'text', value: 'Set the environment variables in PowerShell and fully restart Hermes Desktop:' },
+            { type: 'code', title: 'PowerShell', value: '$env:CVC_API_KEY = "YOUR_API_KEY"\n$env:CHEAPCODE_API_KEY = "YOUR_API_KEY"' }
+          ];
+        }
+        return [
+          { type: 'text', value: 'Open or create ~/.hermes/config.yaml:' },
+          { type: 'code', title: 'Terminal', value: 'mkdir -p ~/.hermes\nnano ~/.hermes/config.yaml' },
+          { type: 'text', value: 'Paste the provider configuration into config.yaml:' },
+          { type: 'code', title: 'config.yaml', value: 'custom_providers:\n  - name: cheapvibecode\n    base_url: https://cheapvibecode.ru/v1\n    key_env: CVC_API_KEY\n    api_mode: chat_completions\n\nmodel:\n  provider: custom:cheapvibecode\n  default: claude-sonnet-4-6' },
+          { type: 'text', value: 'Export your API key in ~/.bashrc or ~/.zshrc and reload your shell:' },
+          { type: 'code', title: 'Terminal', value: 'echo \'export CVC_API_KEY="YOUR_API_KEY"\' >> ~/.bashrc\nsource ~/.bashrc\necho $CVC_API_KEY' }
+        ];
+      }
+
+      if (clientId === 'grok') {
+        const pathLabel = os === 'windows' ? '%USERPROFILE%\\.grok\\config.toml' : '~/.grok/config.toml';
+        return [
+          { type: 'text', value: `Open or create ${pathLabel} and replace its contents with:` },
+          { type: 'code', title: 'config.toml', value: `[models]\ndefault = "grok-4.5"\ndefault_reasoning_effort = "medium"\n\n[model."grok-4.5"]\nmodel = "grok-4.5"\nbase_url = "https://cheapvibecode.ru/v1"\nname = "grok-4.5"\ndescription = "xAI · Grok 4.5"\napi_key = "YOUR_API_KEY"\napi_backend = "chat_completions"\ncontext_window = 512000\nsupports_reasoning_effort = true\nreasoning_effort = "medium"\nreasoning_efforts = [\n  { id = "low", value = "low", label = "Low Effort", description = "Quick reasoning with minimal overhead", default = false },\n  { id = "medium", value = "medium", label = "Medium Effort", description = "Balanced reasoning and implementation", default = true },\n  { id = "high", value = "high", label = "High Effort", description = "Deep reasoning with extensive implementation", default = false }\n]` }
+        ];
+      }
+
+      if (clientId === 'opencode') {
+        const pathLabel = os === 'windows' ? '%USERPROFILE%\\.config\\opencode\\opencode.jsonc' : '~/.config/opencode/opencode.jsonc';
+        return [
+          { type: 'text', value: `Create or replace ${pathLabel} with the configuration below:` },
+          { type: 'code', title: 'opencode.jsonc', value: OPENCODE_JSON_TEMPLATE },
+          { type: 'text', value: 'Then open OpenCode → File → Settings → Providers, scroll to the bottom, click "Show more providers", search for CheapVibeCode, and paste your API key.' }
+        ];
+      }
+
+      if (clientId === 'roo-code') {
+        return [
+          { type: 'text', value: `Install the Roo Code extension in VS Code on ${osName}. Open Roo Code and click the gear icon to open Provider Settings.` },
+          { type: 'code', title: 'Roo Code Settings', value: `API Provider: OpenAI Compatible\nBase URL: https://cheapvibecode.ru/v1\nAPI Key: YOUR_API_KEY\nModel: ${defaultModel}` },
+          { type: 'text', value: 'Send a short test prompt. If text replies work but Roo Code cannot read or edit files, switch to a model with native tool-calling support. Exact model IDs:' },
+          { type: 'code', title: 'Available Model IDs', value: allModels },
+          { type: 'text', value: 'To remove: open Roo Code settings and clear the API Key and Base URL fields.' }
+        ];
+      }
+
+      if (clientId === 'continue') {
+        const path = os === 'windows' ? '%USERPROFILE%\\.continue\\config.yaml' : '~/.continue/config.yaml';
+        return [
+          { type: 'text', value: `Install the Continue extension in VS Code or JetBrains on ${osName}. Open Continue, click the config dropdown above the chat box, hover over Local Config, and click the gear icon to open ${path}.` },
+          { type: 'code', title: 'config.yaml', value: `name: nexada\nversion: 0.0.1\nschema: v1\nmodels:\n  - name: ${formatModelName(defaultModel)}\n    provider: openai\n    model: ${defaultModel}\n    apiBase: https://cheapvibecode.ru/v1\n    apiKey: YOUR_API_KEY\n    useResponsesApi: false\n    roles:\n      - chat\n      - edit\n      - apply\n    capabilities:\n      - tool_use` },
+          { type: 'text', value: 'Keep useResponsesApi: false so Continue uses the compatible /chat/completions endpoint. To add extra models, duplicate the block above and use any exact model ID:' },
+          { type: 'code', title: 'Available Model IDs', value: allModels }
+        ];
+      }
+
+      if (clientId === 'cherry-studio') {
+        return [
+          { type: 'text', value: `Install Cherry Studio for ${osName}. Open Settings → Model Services, click "+ Add Provider", and create a Custom Provider (OpenAI-compatible).` },
+          { type: 'code', title: 'Cherry Studio Provider', value: 'Provider Name: nexada\nAPI Key: YOUR_API_KEY\nOpenAI API Address: https://cheapvibecode.ru' },
+          { type: 'text', value: 'Important: do not add /v1/chat/completions to the API Address — Cherry Studio appends it automatically. Enable the provider toggle, click Fetch Models (or add model IDs manually), and click Check.' },
+          { type: 'code', title: 'Available Model IDs', value: allModels }
+        ];
+      }
+
+      if (clientId === 'chatbox') {
+        return [
+          { type: 'text', value: `Install Chatbox on ${osName}. Open Settings → Model Provider, click Add at the bottom, and fill in these fields:` },
+          { type: 'code', title: 'Chatbox Provider', value: `Provider Name: nexada\nAPI Type: OpenAI API Compatible\nAPI Key: YOUR_API_KEY\nAPI Host: https://cheapvibecode.ru\nAPI Path: /v1/chat/completions\nModel: ${defaultModel}` },
+          { type: 'text', value: 'Note: omit /v1 from API Host because the full path is specified in API Path. Save the provider, click Check, and start a new chat. Available model IDs:' },
+          { type: 'code', title: 'Available Model IDs', value: allModels }
+        ];
+      }
+
+      return [];
+    }
+
+    function clientsForOS(os) {
+      const base = ['claude-code', 'claude-app', 'hermes', 'grok', 'opencode', 'cursor', 'codex-vscode', 'codex-app', 'codex-cli', 'roo-code', 'continue', 'cherry-studio', 'chatbox'];
+      return os === 'linux' ? base.filter(id => id !== 'claude-app') : base;
+    }
+
+    function codeWindowHtml(code, title) {
+      return `
+        <div class="code-window">
+          <div class="code-head">
+            <span>${escapeHtml(title)}</span>
+            <button class="copy-btn" type="button" data-copy>Copy</button>
+          </div>
+          <pre><code>${escapeHtml(code)}</code></pre>
+        </div>
+      `;
+    }
+
+    function renderClients() {
+      const items = clientsForOS(state.os);
+      if (!items.includes(state.activeApp)) state.activeApp = items[0];
+      $('#clientCount').textContent = String(items.length).padStart(2, '0');
+      $('#clientList').innerHTML = items.map(id => {
+        const meta = appMeta[id] || { title: id, glyph: '•' };
+        return `
+          <button class="client-btn ${id === state.activeApp ? 'is-active' : ''}" type="button" data-app="${id}">
+            <span class="client-glyph">${escapeHtml(meta.glyph)}</span>
+            <span>${escapeHtml(meta.title)}</span>
+          </button>
+        `;
+      }).join('');
+
+      $$('#osTabs .os-tab').forEach(btn => {
+        const active = btn.dataset.os === state.os;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+
+      renderGuide();
+    }
+
+    function renderGuide() {
+      const items = clientsForOS(state.os);
+      const id = state.activeApp || items[0];
+      const meta = appMeta[id] || { title: id, glyph: '•' };
+      const osLabel = state.os === 'mac' ? 'macOS' : state.os === 'windows' ? 'Windows' : 'Linux';
+      const index = items.indexOf(id) + 1;
+
+      const localCmdRaw = localInstallCommand(state.os, id);
+      const autoCmd = localCmdRaw ? runtimeText(localCmdRaw, id) : '';
+      const removalCmd = removalCommands[state.os]?.[id] || '';
+      const blocks = buildManualBlocks(state.os, id);
+
+      const autoSection = autoCmd ? `
+        <div class="guide-section">
+          <div class="section-tag">
+            <span>Quick Local Setup</span>
+            <span class="pill-tag">No downloads · Creates backup</span>
+          </div>
+          <p class="guide-note">This command updates only local configuration files and creates a backup of your previous config. It does not download anything from the internet.</p>
+          ${codeWindowHtml(autoCmd, state.os === 'windows' ? 'PowerShell' : 'Terminal')}
+        </div>
+      ` : (id === 'cursor' ? `
+        <div class="guide-section">
+          <div class="section-tag"><span>Setup Note</span></div>
+          <p class="guide-note">Cursor is safest to configure directly inside Settings → Models instead of modifying its internal SQLite database.</p>
+        </div>
+      ` : '');
+
+      const manualHtml = blocks.map(b => b.type === 'text'
+        ? `<p class="guide-prose">${escapeHtml(runtimeText(b.value, id))}</p>`
+        : codeWindowHtml(runtimeText(b.value, id), b.title)
+      ).join('');
+
+      const removalSection = removalCmd ? `
+        <div class="guide-section">
+          <details class="remove-box">
+            <summary>Remove API key from ${escapeHtml(meta.title)}</summary>
+            <p class="guide-note">Close ${escapeHtml(meta.title)} and run this command to remove the local configuration. Your API key itself stays active.</p>
+            ${codeWindowHtml(runtimeText(removalCmd, id), state.os === 'windows' ? 'PowerShell' : 'Terminal')}
+          </details>
+        </div>
+      ` : '';
+
+      $('#guidePanel').innerHTML = `
+        <header class="guide-header">
+          <div class="guide-title-wrap">
+            <span class="client-glyph">${escapeHtml(meta.glyph)}</span>
+            <div>
+              <h2>${escapeHtml(meta.title)}</h2>
+              <p>${escapeHtml(osLabel)}</p>
+            </div>
+          </div>
+          <span class="guide-index">${String(index).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}</span>
+        </header>
+        ${autoSection}
+        <div class="guide-section">
+          <div class="section-tag"><span>Manual Guide</span></div>
+          ${manualHtml}
+        </div>
+        ${removalSection}
+      `;
+
+      $$('[data-copy]', $('#guidePanel')).forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const code = btn.closest('.code-window').querySelector('code').textContent;
+          await copyText(code);
+          btn.textContent = 'Copied!';
+          showToast('Copied to clipboard');
+          setTimeout(() => btn.textContent = 'Copy', 1300);
+        });
+      });
+    }
+
+    // === NAVIGATION & APP LIFECYCLE ===
+    function setView(view) {
+      state.activeView = view;
+      $$('.nav-item[data-view]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.view === view));
+      $$('.view').forEach(panel => panel.classList.toggle('is-active', panel.id === `${view}View`));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (view === 'history' && state.apiKey) {
+        const age = Date.now() - (state.history.updatedAt || 0);
+        if (state.history.status === 'idle') refreshHistory(false);
+        else if (state.history.status !== 'loading' && age >= AUTO_REFRESH_MS) refreshHistory(true);
+      }
+      if (view === 'models' && state.apiKey) {
+        const age = Date.now() - (state.modelsUpdatedAt || 0);
+        if (age >= 60000) loadModelsFromAPI();
+      }
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      balanceInterval = setInterval(() => {
+        if (state.apiKey && document.visibilityState === 'visible' && navigator.onLine) refreshBalance(true);
+      }, AUTO_REFRESH_MS);
+      historyInterval = setInterval(() => {
+        if (state.apiKey && state.activeView === 'history' && document.visibilityState === 'visible' && navigator.onLine) refreshHistory(true);
+      }, AUTO_REFRESH_MS);
+    }
+
+    function stopAutoRefresh() {
+      if (balanceInterval) clearInterval(balanceInterval);
+      if (historyInterval) clearInterval(historyInterval);
+      balanceInterval = null;
+      historyInterval = null;
+    }
+
+    function openDashboard() {
+      renderClients();
+      renderProviderPills();
+      renderModels($('#modelSearch').value || '');
+      renderBalance();
+      renderHistory();
+      setView('guides');
+      $('#appShell').classList.add('is-ready');
+      $('#appShell').setAttribute('aria-hidden', 'false');
+      $('#entry').classList.add('is-done');
+    }
+
+    function openEntryScreen() {
+      stopAutoRefresh();
+      $('#appShell').classList.remove('is-ready');
+      $('#appShell').setAttribute('aria-hidden', 'true');
+      $('#entry').classList.remove('is-done');
+      $('#apiKey').value = state.apiKey;
+      setTimeout(() => $('#apiKey').focus(), 200);
+    }
+
+    // === EVENT BINDINGS ===
+    $('#keyForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const rawKey = $('#apiKey').value.trim();
+      if (rawKey.length < 8) {
+        $('#keyError').textContent = 'Key looks too short. Please enter a valid API key.';
+        $('#keyControl').classList.add('is-error');
+        return;
+      }
+      $('#keyError').textContent = '';
+      $('#keyControl').classList.remove('is-error');
+
+      const btn = $('#checkKeyBtn');
+      const label = $('#checkKeyLabel');
+      btn.disabled = true;
+      label.textContent = 'Checking key...';
+
+      state.apiKey = rawKey;
+      const balancePromise = refreshBalance(false);
+      const modelsPromise = loadModelsFromAPI();
+      const ok = await balancePromise;
+
+      btn.disabled = false;
+      label.textContent = 'Check key';
+
+      if (!ok) {
+        state.apiKey = '';
+        $('#keyError').textContent = state.balance.error || 'Could not verify the API key. Check the key and try again.';
+        $('#keyControl').classList.add('is-error');
+        return;
+      }
+
+      Promise.allSettled([modelsPromise, refreshHistory(false)]);
+      openDashboard();
+      startAutoRefresh();
+    });
+
+    $('#apiKey').addEventListener('input', () => {
+      if ($('#keyError').textContent) {
+        $('#keyError').textContent = '';
+        $('#keyControl').classList.remove('is-error');
+      }
+    });
+
+    $('#toggleKey').addEventListener('click', () => {
+      const input = $('#apiKey');
+      input.type = input.type === 'password' ? 'text' : 'password';
+      const label = input.type === 'password' ? 'Show key' : 'Hide key';
+      $('#toggleKey').setAttribute('aria-label', label);
+      $('#toggleKey').title = label;
+    });
+
+    $('#resetKey').addEventListener('click', () => {
+      $('#apiKey').value = '';
+      $('#apiKey').type = 'password';
+      $('#keyError').textContent = '';
+      $('#keyControl').classList.remove('is-error');
+      $('#apiKey').focus();
+    });
+
+    $('#skipKeyBtn').addEventListener('click', () => {
+      state.apiKey = '';
+      state.balance = { status: 'idle', value: null, updatedAt: null, error: '' };
+      state.history = { status: 'idle', logs: [], total: 0, updatedAt: null, errorType: '' };
+      openDashboard();
+    });
+
+    $('#changeKeyTopBtn').addEventListener('click', openEntryScreen);
+    $('#changeKeyBtn').addEventListener('click', openEntryScreen);
+    $('#refreshBalanceBtn').addEventListener('click', () => refreshBalance(false));
+    $('#historyRefreshBtn').addEventListener('click', () => refreshHistory(false));
+
+    $('#brandHome').addEventListener('click', e => {
+      e.preventDefault();
+      setView('guides');
+    });
+
+    $$('.nav-item[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => setView(btn.dataset.view));
+    });
+
+    $('#osTabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-os]');
+      if (!btn) return;
+      state.os = btn.dataset.os;
+      renderClients();
+    });
+
+    $('#clientList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-app]');
+      if (!btn) return;
+      state.activeApp = btn.dataset.app;
+      renderClients();
+    });
+
+    $('#routeSwitch').addEventListener('click', () => {
+      state.route = state.route === 'primary' ? 'backup' : 'primary';
+      const isBackup = state.route === 'backup';
+      $('#routeSwitch').setAttribute('aria-pressed', String(isBackup));
+      $('#routeLabel').textContent = isBackup ? 'Backup' : 'Primary';
+      renderGuide();
+    });
+
+    $('#modelSearch').addEventListener('input', e => renderModels(e.target.value));
+
+    $('#providerPills').addEventListener('click', e => {
+      const pill = e.target.closest('[data-provider]');
+      if (!pill) return;
+      state.providerFilter = pill.dataset.provider;
+      renderProviderPills();
+      renderModels($('#modelSearch').value || '');
+    });
+
+    $('#modelList').addEventListener('click', async e => {
+      const btn = e.target.closest('[data-copy-id]');
+      if (!btn) return;
+      await copyText(btn.dataset.copyId);
+      showToast(`Copied "${btn.dataset.copyId}"`);
+    });
+
+    // Initial focus
+    setTimeout(() => $('#apiKey').focus(), 150);
+  </script>
+</body>
+</html>
